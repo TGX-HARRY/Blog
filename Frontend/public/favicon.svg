@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" fill="none">
+  <rect width="32" height="32" rx="8" fill="#11141B" stroke="#272A35" stroke-width="1.5" />
+  <path d="M8 24C10.5 24 12 22 13.5 19.5L21.5 8.5C22.3 7.4 23.9 7.4 24.7 8.5C25.5 9.6 25.1 11.2 24 12L16 20C14.5 21.5 13 23 10 24H8Z" fill="url(#inkGrad)" />
+  <circle cx="10" cy="22" r="1.5" fill="#67E8F9" />
+  <defs>
+    <linearGradient id="inkGrad" x1="8" y1="8" x2="25" y2="24" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#A78BFA"/>
+      <stop offset="1" stop-color="#67E8F9"/>
+    </linearGradient>
+  </defs>
+</svg>

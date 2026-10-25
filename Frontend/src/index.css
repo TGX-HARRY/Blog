@@ -1,0 +1,260 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  :root {
+    color-scheme: dark;
+    --bg-main: #08090C;
+    --bg-surface: #0D0F14;
+    --bg-card: #11141B;
+    --bg-elevated: #171B24;
+    --border-main: #272A35;
+    --text-main: #F5F5F7;
+    --text-muted: #A1A1AA;
+    --text-dim: #71717A;
+    --accent-purple: #A78BFA;
+    --accent-cyan: #67E8F9;
+  }
+
+  body {
+    background-color: #08090C;
+    color: #F5F5F7;
+    font-family: 'Manrope', 'Inter', system-ui, -apple-system, sans-serif;
+    overflow-x: hidden;
+  }
+
+  h1, h2, h3, h4, .font-serif-title {
+    letter-spacing: -0.025em;
+  }
+}
+
+/* Custom dark editorial prose typography for article reader & markdown */
+.prose-editorial {
+  font-size: 1.125rem;
+  line-height: 1.85;
+  color: #D4D4D8;
+}
+
+.prose-editorial p {
+  margin-bottom: 1.6em;
+  color: #D4D4D8;
+}
+
+.prose-editorial h1,
+.prose-editorial h2,
+.prose-editorial h3,
+.prose-editorial h4 {
+  color: #F5F5F7;
+  font-weight: 700;
+  letter-spacing: -0.025em;
+  margin-top: 2.4em;
+  margin-bottom: 0.8em;
+  scroll-margin-top: 5rem;
+}
+
+.prose-editorial h1 {
+  font-size: 2.25rem;
+  line-height: 1.25;
+}
+
+.prose-editorial h2 {
+  font-size: 1.65rem;
+  line-height: 1.35;
+  border-bottom: 1px solid #272A35;
+  padding-bottom: 0.5rem;
+}
+
+.prose-editorial h3 {
+  font-size: 1.35rem;
+  line-height: 1.4;
+}
+
+.prose-editorial blockquote {
+  font-family: 'Playfair Display', 'Newsreader', Georgia, serif;
+  font-style: italic;
+  font-size: 1.25rem;
+  line-height: 1.7;
+  border-left: 3px solid #A78BFA;
+  padding: 1rem 1.5rem;
+  margin: 2rem 0;
+  color: #E4E4E7;
+  background-color: rgba(17, 20, 27, 0.7);
+  border-radius: 0 0.75rem 0.75rem 0;
+}
+
+.prose-editorial ul {
+  list-style-type: disc;
+  padding-left: 1.5rem;
+  margin-bottom: 1.5rem;
+}
+
+.prose-editorial ol {
+  list-style-type: decimal;
+  padding-left: 1.5rem;
+  margin-bottom: 1.5rem;
+}
+
+.prose-editorial li {
+  margin-bottom: 0.5rem;
+}
+
+.prose-editorial code:not(pre code) {
+  background-color: #171B24;
+  color: #A78BFA;
+  padding: 0.2rem 0.45rem;
+  border-radius: 0.35rem;
+  font-size: 0.88em;
+  font-family: 'JetBrains Mono', monospace;
+  border: 1px solid #272A35;
+}
+
+.prose-editorial pre {
+  background-color: #0D0F14;
+  color: #F5F5F7;
+  padding: 1.25rem;
+  border-radius: 0.85rem;
+  overflow-x: auto;
+  margin: 1.75rem 0;
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 0.9rem;
+  line-height: 1.6;
+  border: 1px solid #272A35;
+}
+
+.prose-editorial img {
+  border-radius: 0.85rem;
+  margin: 2rem auto;
+  max-width: 100%;
+  height: auto;
+  box-shadow: 0 8px 30px rgba(0, 0, 0, 0.5);
+  border: 1px solid #272A35;
+}
+
+.prose-editorial table {
+  width: 100%;
+  border-collapse: collapse;
+  margin: 2rem 0;
+  font-size: 0.95rem;
+}
+
+.prose-editorial th,
+.prose-editorial td {
+  padding: 0.85rem 1rem;
+  border-bottom: 1px solid #272A35;
+  text-align: left;
+}
+
+.prose-editorial th {
+  background-color: #11141B;
+  font-weight: 600;
+  color: #F5F5F7;
+}
+
+.prose-editorial a {
+  color: #A78BFA;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  font-weight: 500;
+  transition: color 0.15s ease;
+}
+
+.prose-editorial a:hover {
+  color: #67E8F9;
+}
+
+/* Syntax Highlighting Styles (Dark Obsidian & Purple Theme) */
+.hljs {
+  color: #D4D4D8;
+  background: #0D0F14;
+}
+
+.hljs-comment,
+.hljs-quote {
+  color: #71717A;
+  font-style: italic;
+}
+
+.hljs-doctag,
+.hljs-keyword,
+.hljs-formula {
+  color: #C084FC;
+}
+
+.hljs-section,
+.hljs-name,
+.hljs-selector-tag,
+.hljs-deletion,
+.hljs-subst {
+  color: #FB7185;
+}
+
+.hljs-literal {
+  color: #67E8F9;
+}
+
+.hljs-string,
+.hljs-regexp,
+.hljs-addition,
+.hljs-attribute,
+.hljs-meta .hljs-string {
+  color: #34D399;
+}
+
+.hljs-built_in,
+.hljs-title.class_,
+.hljs-class .hljs-title {
+  color: #FBBF24;
+}
+
+.hljs-attr,
+.hljs-variable,
+.hljs-template-variable,
+.hljs-type,
+.hljs-selector-class,
+.hljs-selector-attr,
+.hljs-selector-pseudo,
+.hljs-number {
+  color: #F472B6;
+}
+
+.hljs-symbol,
+.hljs-bullet,
+.hljs-link,
+.hljs-meta,
+.hljs-selector-id,
+.hljs-title {
+  color: #67E8F9;
+}
+
+/* Premium Dark scrollbar */
+::-webkit-scrollbar {
+  width: 7px;
+  height: 7px;
+}
+::-webkit-scrollbar-track {
+  background: #08090C;
+}
+::-webkit-scrollbar-thumb {
+  background: #272A35;
+  border-radius: 9999px;
+  border: 1px solid rgba(255, 255, 255, 0.04);
+}
+::-webkit-scrollbar-thumb:hover {
+  background: #3F4354;
+}
+
+/* Subtle glow effects */
+.radial-glow-purple {
+  background: radial-gradient(circle at 50% 0%, rgba(167, 139, 250, 0.12) 0%, rgba(8, 9, 12, 0) 70%);
+}
+
+.radial-glow-cyan {
+  background: radial-gradient(circle at 100% 50%, rgba(103, 232, 249, 0.08) 0%, rgba(8, 9, 12, 0) 65%);
+}
+
+/* Custom form focus rings for accessibility */
+input:focus-visible, select:focus-visible, textarea:focus-visible, button:focus-visible {
+  outline: none;
+  box-shadow: 0 0 0 2px #A78BFA;
+}
