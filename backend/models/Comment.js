@@ -1,10 +1,25 @@
 // models/Comment.js
-// In-memory Comment model.
-// TODO: Replace with Mongoose/Sequelize when connecting a real database.
+// Persistent JSON file based Comment store
+const fs = require('fs');
+const path = require('path');
 
-const SEED_COMMENTS = require('../data/seedComments');
+const DATA_FILE = path.resolve(__dirname, '..', 'data', 'comments.json');
+const SEED_FILE = path.resolve(__dirname, '..', 'data', 'seedComments.js');
 
-let comments = JSON.parse(JSON.stringify(SEED_COMMENTS));
+function loadComments() {
+  if (!fs.existsSync(DATA_FILE)) {
+    const seed = require(SEED_FILE);
+    fs.writeFileSync(DATA_FILE, JSON.stringify(seed, null, 2));
+  }
+  const raw = fs.readFileSync(DATA_FILE, 'utf-8');
+  return JSON.parse(raw);
+}
+
+function saveComments(comments) {
+  fs.writeFileSync(DATA_FILE, JSON.stringify(comments, null, 2));
+}
+
+let comments = loadComments();
 
 const Comment = {
   findAll() {
@@ -12,74 +27,85 @@ const Comment = {
   },
 
   findById(id) {
-    return comments.find((c) => c.id === id) || null;
+    return comments.find(c => c.id === id) || null;
   },
 
   /**
    * Get comments for a specific post.
    * @param {string} postId
-   * @param {boolean} includeAll - If true, return ALL comments (for admin). Otherwise only approved.
+   * @param {boolean} includeAll - If true, return ALL comments (e.g., admin view). Otherwise only approved.
    */
   findByPost(postId, includeAll = false) {
-    return comments.filter((c) => {
+    return comments.filter(c => {
       if (c.postId !== postId) return false;
       if (includeAll) return true;
       return c.status === 'approved' && c.isApproved;
     });
   },
 
-  create(data) {
+  create({ postId, userId, parentId, body }) {
+    if (!body || !body.trim()) {
+      throw new Error('Comment body cannot be empty');
+    }
     const now = new Date().toISOString();
-
     const newComment = {
       id: `comm-${Date.now()}`,
-      postId: data.postId,
-      userId: data.userId,
-      parentId: data.parentId || null,
-      body: data.body.trim(),
-      isApproved: true,  // auto-approve in mock mode
+      postId,
+      userId,
+      parentId: parentId || null,
+      body: body.trim(),
+      isApproved: true,
       status: 'approved',
       createdAt: now,
       updatedAt: now,
     };
-
     comments.push(newComment);
+    saveComments(comments);
     return newComment;
   },
 
   update(id, newBody) {
-    const index = comments.findIndex((c) => c.id === id);
-    if (index === -1) return null;
-
-    comments[index].body = newBody.trim();
-    comments[index].updatedAt = new Date().toISOString();
-    return comments[index];
+    const idx = comments.findIndex(c => c.id === id);
+    if (idx === -1) return null;
+    comments[idx].body = newBody.trim();
+    comments[idx].updatedAt = new Date().toISOString();
+    saveComments(comments);
+    return comments[idx];
   },
 
   delete(id) {
-    // Also remove child replies (parentId === id)
     const before = comments.length;
-    comments = comments.filter((c) => c.id !== id && c.parentId !== id);
-    return comments.length < before;
+    // Remove the comment and any child replies
+    comments = comments.filter(c => c.id !== id && c.parentId !== id);
+    const removed = comments.length < before;
+    if (removed) saveComments(comments);
+    return removed;
   },
 
   /** Remove all comments belonging to a post (called when a post is deleted) */
   deleteByPost(postId) {
-    comments = comments.filter((c) => c.postId !== postId);
+    comments = comments.filter(c => c.postId !== postId);
+    saveComments(comments);
   },
 
   setStatus(id, status) {
-    const index = comments.findIndex((c) => c.id === id);
-    if (index === -1) return null;
-
-    comments[index].status = status;
-    comments[index].isApproved = status === 'approved';
-    comments[index].updatedAt = new Date().toISOString();
-    return comments[index];
+    const valid = ['approved', 'pending', 'hidden'];
+    if (!valid.includes(status)) {
+      throw new Error('Invalid comment status');
+    }
+    const idx = comments.findIndex(c => c.id === id);
+    if (idx === -1) return null;
+    comments[idx].status = status;
+    comments[idx].isApproved = status === 'approved';
+    comments[idx].updatedAt = new Date().toISOString();
+    saveComments(comments);
+    return comments[idx];
   },
 
   reset() {
-    comments = JSON.parse(JSON.stringify(SEED_COMMENTS));
+    const seed = require(SEED_FILE);
+    comments = JSON.parse(JSON.stringify(seed));
+    saveComments(comments);
   },
 };
 
