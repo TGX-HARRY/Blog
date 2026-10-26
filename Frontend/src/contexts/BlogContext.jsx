@@ -1,3 +1,4 @@
+// contexts/BlogContext.jsx
 import React, { createContext, useContext, useState, useEffect, useCallback } from 'react';
 import { storageService } from '../services/storageService';
 import { postService } from '../services/postService';
@@ -16,11 +17,14 @@ export function BlogProvider({ children }) {
   const [siteSettings, setSiteSettings] = useState({});
   const [loading, setLoading] = useState(true);
 
+  // Refresh all data from backend (or fallback to local storage)
   const refreshData = useCallback(async () => {
     storageService.init();
-    setPosts(postService.getAllPosts());
+    // Await async service calls
+    const fetchedPosts = await postService.getAllPosts();
+    setPosts(fetchedPosts);
 
-    // Fetch users from backend API
+    // Users – try API first, fallback to local storage
     try {
       const apiUsers = await userService.getAllUsers();
       setUsers(apiUsers);
@@ -29,7 +33,8 @@ export function BlogProvider({ children }) {
       setUsers(storageService.get(storageService.KEYS.USERS) || []);
     }
 
-    setComments(commentService.getAllComments());
+    const fetchedComments = await commentService.getAllComments();
+    setComments(fetchedComments);
     setSiteSettings(storageService.get(storageService.KEYS.SITE_SETTINGS) || {});
     setLoading(false);
   }, []);
@@ -52,11 +57,11 @@ export function BlogProvider({ children }) {
 
   const createPost = async (postData) => {
     if (!user) throw new Error('You must be logged in to create a post');
-    const newPost = postService.createPost({
+    const newPost = await postService.createPost({
       ...postData,
       authorId: user.id,
     });
-    refreshData();
+    await refreshData();
     toast.success(
       newPost.status === 'published' ? 'Article published successfully!' : 'Article draft saved.'
     );
@@ -64,25 +69,25 @@ export function BlogProvider({ children }) {
   };
 
   const updatePost = async (id, postData) => {
-    const updated = postService.updatePost(id, postData);
-    refreshData();
+    const updated = await postService.updatePost(id, postData);
+    await refreshData();
     toast.success('Post updated successfully');
     return updated;
   };
 
   const deletePost = async (id) => {
-    postService.deletePost(id);
-    refreshData();
+    await postService.deletePost(id);
+    await refreshData();
     toast.success('Article deleted successfully');
     return true;
   };
 
-  const toggleLike = (postId) => {
+  const toggleLike = async (postId) => {
     if (!user) {
       toast.error('Please sign in or select a demo role to like articles');
       return;
     }
-    const result = postService.toggleLike(postId, user.id);
+    const result = await postService.toggleLike(postId, user.id);
     if (result) {
       setPosts((prev) =>
         prev.map((p) => {
@@ -100,12 +105,12 @@ export function BlogProvider({ children }) {
     }
   };
 
-  const toggleBookmark = (postId) => {
+  const toggleBookmark = async (postId) => {
     if (!user) {
       toast.error('Please sign in or select a demo role to bookmark articles');
       return;
     }
-    const result = postService.toggleBookmark(postId, user.id);
+    const result = await postService.toggleBookmark(postId, user.id);
     if (result) {
       setPosts((prev) =>
         prev.map((p) => {
@@ -127,27 +132,27 @@ export function BlogProvider({ children }) {
     postService.incrementViewCount(postId);
   };
 
-  const addComment = (postId, body, parentId = null) => {
+  const addComment = async (postId, body, parentId = null) => {
     if (!user) {
       toast.error('Please sign in or select a demo role to post comments');
       return null;
     }
-    const newComment = commentService.addComment({
+    const newComment = await commentService.addComment({
       postId,
       userId: user.id,
       parentId,
       body,
     });
-    refreshData();
+    await refreshData();
     toast.success('Comment posted!');
     return newComment;
   };
 
-  const updateComment = (id, newBody) => {
+  const updateComment = async (id, newBody) => {
     if (!user) return;
     try {
-      const updated = commentService.updateComment(id, newBody, user.id);
-      refreshData();
+      const updated = await commentService.updateComment(id, newBody, user.id);
+      await refreshData();
       toast.success('Comment updated');
       return updated;
     } catch (err) {
@@ -155,21 +160,21 @@ export function BlogProvider({ children }) {
     }
   };
 
-  const deleteComment = (id) => {
+  const deleteComment = async (id) => {
     if (!user) return;
     try {
-      commentService.deleteComment(id, user.id, user.role);
-      refreshData();
+      await commentService.deleteComment(id, user.id, user.role);
+      await refreshData();
       toast.success('Comment removed');
     } catch (err) {
       toast.error(err.message);
     }
   };
 
-  const setCommentStatus = (id, status) => {
+  const setCommentStatus = async (id, status) => {
     try {
-      const updated = commentService.setCommentStatus(id, status);
-      refreshData();
+      const updated = await commentService.setCommentStatus(id, status);
+      await refreshData();
       toast.success(`Comment status updated to ${status}`);
       return updated;
     } catch (err) {

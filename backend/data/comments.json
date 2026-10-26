@@ -97,5 +97,38 @@
     "status": "hidden",
     "createdAt": "2026-10-23T04:12:00.000Z",
     "updatedAt": "2026-10-23T04:15:00.000Z"
+  },
+  {
+    "id": "comm-1793009873220",
+    "postId": "post-1793009858153",
+    "userId": "user-1793008268744",
+    "parentId": null,
+    "body": "asdfgdbchs",
+    "isApproved": true,
+    "status": "approved",
+    "createdAt": "2026-10-26T10:17:53.220Z",
+    "updatedAt": "2026-10-26T10:17:53.220Z"
+  },
+  {
+    "id": "comm-1793009876477",
+    "postId": "post-1793009858153",
+    "userId": "user-1793008268744",
+    "parentId": null,
+    "body": "asdfgs",
+    "isApproved": true,
+    "status": "approved",
+    "createdAt": "2026-10-26T10:17:56.477Z",
+    "updatedAt": "2026-10-26T10:17:56.477Z"
+  },
+  {
+    "id": "comm-1793009912870",
+    "postId": "post-1793009858153",
+    "userId": "user-1793008268744",
+    "parentId": null,
+    "body": "adfdasfa",
+    "isApproved": true,
+    "status": "approved",
+    "createdAt": "2026-10-26T10:18:32.870Z",
+    "updatedAt": "2026-10-26T10:18:32.870Z"
   }
 ]

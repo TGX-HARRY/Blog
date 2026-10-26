@@ -1,91 +1,42 @@
-import { storageService } from './storageService';
+// services/commentService.js
+// Business logic for Comment operations – now using backend API via axios.
+
+import axios from 'axios';
+
+// Base URL of the backend API
+const api = axios.create({ baseURL: 'http://localhost:4000/api' });
 
 export const commentService = {
-  getAllComments() {
-    return storageService.get(storageService.KEYS.COMMENTS) || [];
+  async getAllComments() {
+    const { data } = await api.get('/comments');
+    return data || [];
   },
 
-  getCommentsByPost(postId, includeAll = false) {
-    const comments = this.getAllComments();
-    return comments.filter((c) => {
-      if (c.postId !== postId) return false;
-      if (includeAll) return true;
-      return c.status === 'approved' && c.isApproved;
+  async getCommentsByPost(postId, includeAll = false) {
+    const { data } = await api.get(`/comments/post/${postId}`, {
+      params: { includeAll: includeAll ? 'true' : 'false' },
     });
+    return data || [];
   },
 
-  addComment({ postId, userId, parentId = null, body }) {
-    if (!body || !body.trim()) throw new Error('Comment cannot be empty');
-
-    const comments = this.getAllComments();
-    const now = new Date().toISOString();
-
-    const newComment = {
-      id: `comm-${Date.now()}`,
-      postId,
-      userId,
-      parentId: parentId || null,
-      body: body.trim(),
-      isApproved: true, // Auto-approve demo comments so user immediately sees their interaction
-      status: 'approved',
-      createdAt: now,
-      updatedAt: now,
-    };
-
-    comments.push(newComment);
-    storageService.set(storageService.KEYS.COMMENTS, comments);
-    return newComment;
+  async addComment({ postId, userId, parentId = null, body }) {
+    const { data } = await api.post('/comments', { postId, userId, parentId, body });
+    return data;
   },
 
-  updateComment(id, newBody, currentUserId) {
-    const comments = this.getAllComments();
-    const index = comments.findIndex((c) => c.id === id);
-    if (index === -1) throw new Error('Comment not found');
-
-    const comment = comments[index];
-    if (comment.userId !== currentUserId) {
-      throw new Error('You can only edit your own comments');
-    }
-
-    comment.body = newBody.trim();
-    comment.updatedAt = new Date().toISOString();
-    comments[index] = comment;
-
-    storageService.set(storageService.KEYS.COMMENTS, comments);
-    return comment;
+  async updateComment(id, newBody, currentUserId) {
+    const { data } = await api.put(`/comments/${id}`, { body: newBody, userId: currentUserId });
+    return data;
   },
 
-  deleteComment(id, currentUserId, currentUserRole) {
-    const comments = this.getAllComments();
-    const comment = comments.find((c) => c.id === id);
-    if (!comment) throw new Error('Comment not found');
-
-    const isOwner = comment.userId === currentUserId;
-    const isStaff = currentUserRole === 'admin' || currentUserRole === 'author';
-
-    if (!isOwner && !isStaff) {
-      throw new Error('Unauthorized to delete this comment');
-    }
-
-    // Also delete or orphan child comments
-    const remaining = comments.filter((c) => c.id !== id && c.parentId !== id);
-    storageService.set(storageService.KEYS.COMMENTS, remaining);
+  async deleteComment(id, currentUserId, currentUserRole) {
+    // axios delete with request body requires `data` option
+    await api.delete(`/comments/${id}`, { data: { userId: currentUserId, userRole: currentUserRole } });
     return true;
   },
 
-  setCommentStatus(id, status) {
-    const validStatuses = ['approved', 'pending', 'hidden'];
-    if (!validStatuses.includes(status)) throw new Error('Invalid status');
-
-    const comments = this.getAllComments();
-    const index = comments.findIndex((c) => c.id === id);
-    if (index === -1) throw new Error('Comment not found');
-
-    comments[index].status = status;
-    comments[index].isApproved = status === 'approved';
-    comments[index].updatedAt = new Date().toISOString();
-
-    storageService.set(storageService.KEYS.COMMENTS, comments);
-    return comments[index];
+  async setCommentStatus(id, status) {
+    const { data } = await api.patch(`/comments/${id}/status`, { status });
+    return data;
   },
 };

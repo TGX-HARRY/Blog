@@ -1,213 +1,92 @@
-import { storageService } from './storageService';
-import { slugify } from '../utils/slugify';
+// services/postService.js
+// Business logic for Post operations – now using backend API via axios.
+
+import axios from 'axios';
+
+// Base URL of the backend API (ensure the backend is running on this port)
+const api = axios.create({ baseURL: 'http://localhost:4000/api' });
 
 export const postService = {
-  getAllPosts() {
-    return storageService.get(storageService.KEYS.POSTS) || [];
+  async getAllPosts(params = {}) {
+    const { data } = await api.get('/posts', { params });
+    // Backend returns { page, total, pageSize, posts }
+    return data.posts || [];
   },
 
-  getPublishedPosts() {
-    const all = this.getAllPosts();
-    return all.filter((p) => p.status === 'published');
+  async getPublishedPosts() {
+    const { data } = await api.get('/posts/published');
+    // Backend returns an array directly
+    return data || [];
   },
 
-  getPostBySlug(slug) {
-    const all = this.getAllPosts();
-    return all.find((p) => p.slug === slug) || null;
+  async getPostBySlug(slug) {
+    const { data } = await api.get(`/posts/slug/${slug}`);
+    return data || null;
   },
 
-  getPostById(id) {
-    const all = this.getAllPosts();
-    return all.find((p) => p.id === id) || null;
+  async getPostById(id) {
+    const { data } = await api.get(`/posts/${id}`);
+    return data || null;
   },
 
-  createPost(data) {
-    const posts = this.getAllPosts();
-    const newSlug = data.slug ? slugify(data.slug) : slugify(data.title);
-    
-    // Ensure slug uniqueness
-    let finalSlug = newSlug;
-    let counter = 1;
-    while (posts.some((p) => p.slug === finalSlug)) {
-      finalSlug = `${newSlug}-${counter}`;
-      counter++;
-    }
-
-    const now = new Date().toISOString();
-    const newPost = {
-      id: `post-${Date.now()}`,
-      authorId: data.authorId,
-      title: data.title.trim(),
-      slug: finalSlug,
-      content: data.content,
-      excerpt: data.excerpt.trim(),
-      coverUrl: data.coverUrl || 'https://images.unsplash.com/photo-1499750310107-5fef28a66643?auto=format&fit=crop&w=1200&q=80',
-      categories: data.categories || ['Technology'],
-      tags: data.tags || [],
-      status: data.status || 'draft',
-      publishedAt: data.status === 'published' ? (data.publishedAt || now) : null,
-      scheduledAt: data.status === 'scheduled' ? data.scheduledAt : null,
-      views: 0,
-      likes: [],
-      bookmarks: [],
-      featured: Boolean(data.featured),
-      seoTitle: data.seoTitle || data.title,
-      seoDescription: data.seoDescription || data.excerpt,
-      createdAt: now,
-      updatedAt: now,
-    };
-
-    posts.unshift(newPost);
-    storageService.set(storageService.KEYS.POSTS, posts);
-    return newPost;
+  async createPost(data) {
+    const { data: res } = await api.post('/posts', data);
+    return res;
   },
 
-  updatePost(id, updates) {
-    const posts = this.getAllPosts();
-    const index = posts.findIndex((p) => p.id === id);
-    if (index === -1) throw new Error('Post not found');
-
-    const existing = posts[index];
-    const now = new Date().toISOString();
-
-    let finalSlug = existing.slug;
-    if (updates.slug && updates.slug !== existing.slug) {
-      finalSlug = slugify(updates.slug);
-    } else if (updates.title && !updates.slug && updates.title !== existing.title) {
-      finalSlug = slugify(updates.title);
-    }
-
-    const updatedPost = {
-      ...existing,
-      ...updates,
-      slug: finalSlug,
-      updatedAt: now,
-      publishedAt: updates.status === 'published' && !existing.publishedAt ? now : (updates.publishedAt || existing.publishedAt),
-    };
-
-    posts[index] = updatedPost;
-    storageService.set(storageService.KEYS.POSTS, posts);
-    return updatedPost;
+  async updatePost(id, updates) {
+    const { data: res } = await api.put(`/posts/${id}`, updates);
+    return res;
   },
 
-  deletePost(id) {
-    const posts = this.getAllPosts();
-    const filtered = posts.filter((p) => p.id !== id);
-    storageService.set(storageService.KEYS.POSTS, filtered);
-
-    // Also remove comments associated with this post
-    const comments = storageService.get(storageService.KEYS.COMMENTS) || [];
-    const remainingComments = comments.filter((c) => c.postId !== id);
-    storageService.set(storageService.KEYS.COMMENTS, remainingComments);
-
+  async deletePost(id) {
+    await api.delete(`/posts/${id}`);
     return true;
   },
 
-  toggleLike(postId, userId) {
-    const posts = this.getAllPosts();
-    const index = posts.findIndex((p) => p.id === postId);
-    if (index === -1) return null;
-
-    const post = posts[index];
-    const likes = Array.isArray(post.likes) ? [...post.likes] : [];
-    const userIndex = likes.indexOf(userId);
-
-    if (userIndex === -1) {
-      likes.push(userId);
-    } else {
-      likes.splice(userIndex, 1);
-    }
-
-    post.likes = likes;
-    posts[index] = post;
-    storageService.set(storageService.KEYS.POSTS, posts);
-    return { liked: userIndex === -1, count: likes.length };
+  async toggleLike(postId, userId) {
+    const { data } = await api.post(`/posts/${postId}/like`, { userId });
+    return data;
   },
 
-  toggleBookmark(postId, userId) {
-    const posts = this.getAllPosts();
-    const index = posts.findIndex((p) => p.id === postId);
-    if (index === -1) return null;
-
-    const post = posts[index];
-    const bookmarks = Array.isArray(post.bookmarks) ? [...post.bookmarks] : [];
-    const userIndex = bookmarks.indexOf(userId);
-
-    if (userIndex === -1) {
-      bookmarks.push(userId);
-    } else {
-      bookmarks.splice(userIndex, 1);
-    }
-
-    post.bookmarks = bookmarks;
-    posts[index] = post;
-    storageService.set(storageService.KEYS.POSTS, posts);
-    return { bookmarked: userIndex === -1, count: bookmarks.length };
+  async toggleBookmark(postId, userId) {
+    const { data } = await api.post(`/posts/${postId}/bookmark`, { userId });
+    return data;
   },
 
-  incrementViewCount(postId) {
-    const posts = this.getAllPosts();
-    const index = posts.findIndex((p) => p.id === postId);
-    if (index === -1) return;
-
-    posts[index].views = (posts[index].views || 0) + 1;
-    storageService.set(storageService.KEYS.POSTS, posts);
+  async incrementViewCount(postId) {
+    await api.post(`/posts/${postId}/view`);
   },
 
-  getFeaturedPosts() {
-    const published = this.getPublishedPosts();
-    const featured = published.filter((p) => p.featured);
-    return featured.length > 0 ? featured : published.slice(0, 2);
+  async getFeaturedPosts() {
+    const { data } = await api.get('/posts/featured');
+    return data || [];
   },
 
-  getRelatedPosts(currentPostId, categories = [], tags = [], limit = 3) {
-    const published = this.getPublishedPosts();
-    return published
-      .filter((p) => p.id !== currentPostId)
-      .map((p) => {
-        let score = 0;
-        p.categories?.forEach((c) => {
-          if (categories.includes(c)) score += 3;
-        });
-        p.tags?.forEach((t) => {
-          if (tags.includes(t)) score += 2;
-        });
-        return { post: p, score };
-      })
-      .sort((a, b) => b.score - a.score || b.post.views - a.post.views)
-      .slice(0, limit)
-      .map((item) => item.post);
-  },
-
-  getCategoriesWithCount() {
-    const published = this.getPublishedPosts();
-    const counts = {};
-    published.forEach((p) => {
-      p.categories?.forEach((cat) => {
-        counts[cat] = (counts[cat] || 0) + 1;
-      });
+  async getRelatedPosts(currentPostId, categories = [], tags = [], limit = 3) {
+    const { data } = await api.get(`/posts/${currentPostId}/related`, {
+      params: { categories: categories.join(','), tags: tags.join(','), limit },
     });
-    return Object.entries(counts).map(([name, count]) => ({ name, count }));
+    return data || [];
   },
 
-  getTagsWithCount() {
-    const published = this.getPublishedPosts();
-    const counts = {};
-    published.forEach((p) => {
-      p.tags?.forEach((tag) => {
-        counts[tag] = (counts[tag] || 0) + 1;
-      });
-    });
-    return Object.entries(counts)
-      .map(([name, count]) => ({ name, count }))
-      .sort((a, b) => b.count - a.count);
+  async getCategoriesWithCount() {
+    const { data } = await api.get('/posts/categories');
+    return data || [];
   },
 
-  setPostFeatured(id, featured) {
-    return this.updatePost(id, { featured: Boolean(featured) });
+  async getTagsWithCount() {
+    const { data } = await api.get('/posts/tags');
+    return data || [];
   },
 
-  setPostStatus(id, status) {
-    return this.updatePost(id, { status });
+  async setPostFeatured(id, featured) {
+    const { data } = await api.patch(`/posts/${id}/featured`, { featured });
+    return data;
+  },
+
+  async setPostStatus(id, status) {
+    const { data } = await api.patch(`/posts/${id}/status`, { status });
+    return data;
   },
 };
