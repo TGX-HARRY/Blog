@@ -30,7 +30,7 @@ export default function LoginPage() {
 
   const from = location.state?.from?.pathname || '/';
 
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault();
     setError('');
 
@@ -46,17 +46,17 @@ export default function LoginPage() {
 
     setLoading(true);
     try {
-      login(email, password);
+      await login(email, password);
       navigate(from, { replace: true });
     } catch (err) {
-      setError(err.message);
+      setError(err.response?.data?.message || err.message);
     } finally {
       setLoading(false);
     }
   };
 
-  const handleDemoLogin = (role) => {
-    switchDemoRole(role);
+  const handleDemoLogin = async (role) => {
+    await switchDemoRole(role);
     if (role === 'admin') navigate('/admin');
     else if (role === 'author') navigate('/dashboard');
     else navigate(from, { replace: true });

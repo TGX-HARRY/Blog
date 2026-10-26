@@ -30,7 +30,7 @@ export default function RegisterPage() {
 
   const pwdStrength = getPasswordStrength(password);
 
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault();
     setError('');
 
@@ -51,7 +51,7 @@ export default function RegisterPage() {
 
     setLoading(true);
     try {
-      register({
+      await register({
         name,
         email,
         password,
@@ -59,7 +59,7 @@ export default function RegisterPage() {
       });
       navigate(role === 'author' ? '/dashboard' : '/');
     } catch (err) {
-      setError(err.message);
+      setError(err.response?.data?.message || err.message);
     } finally {
       setLoading(false);
     }

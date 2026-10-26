@@ -16,10 +16,19 @@ export function BlogProvider({ children }) {
   const [siteSettings, setSiteSettings] = useState({});
   const [loading, setLoading] = useState(true);
 
-  const refreshData = useCallback(() => {
+  const refreshData = useCallback(async () => {
     storageService.init();
     setPosts(postService.getAllPosts());
-    setUsers(userService.getAllUsers());
+
+    // Fetch users from backend API
+    try {
+      const apiUsers = await userService.getAllUsers();
+      setUsers(apiUsers);
+    } catch (err) {
+      console.warn('Failed to fetch users from API, falling back to local storage:', err.message);
+      setUsers(storageService.get(storageService.KEYS.USERS) || []);
+    }
+
     setComments(commentService.getAllComments());
     setSiteSettings(storageService.get(storageService.KEYS.SITE_SETTINGS) || {});
     setLoading(false);
@@ -168,28 +177,30 @@ export function BlogProvider({ children }) {
     }
   };
 
-  const updateUserRole = (targetUserId, newRole) => {
+  const updateUserRole = async (targetUserId, newRole) => {
     if (!user) return;
     try {
-      const updated = userService.updateUserRole(targetUserId, newRole, user.id);
-      refreshData();
+      const updated = await userService.updateUserRole(targetUserId, newRole, user.id);
+      await refreshData();
       toast.success(`Updated role for ${updated.name} to ${newRole}`);
       return updated;
     } catch (err) {
-      toast.error(err.message);
+      const message = err.response?.data?.message || err.message;
+      toast.error(message);
       throw err;
     }
   };
 
-  const updateUserStatus = (targetUserId, newStatus) => {
+  const updateUserStatus = async (targetUserId, newStatus) => {
     if (!user) return;
     try {
-      const updated = userService.updateUserStatus(targetUserId, newStatus, user.id);
-      refreshData();
+      const updated = await userService.updateUserStatus(targetUserId, newStatus, user.id);
+      await refreshData();
       toast.success(`User status changed to ${newStatus}`);
       return updated;
     } catch (err) {
-      toast.error(err.message);
+      const message = err.response?.data?.message || err.message;
+      toast.error(message);
       throw err;
     }
   };

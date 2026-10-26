@@ -1,72 +1,51 @@
-import { storageService } from './storageService';
+import apiClient from './apiClient';
 
+/**
+ * User service — communicates with the backend REST API.
+ *
+ * Every method returns a Promise so callers must `await` the result.
+ * The backend endpoints live under /api/users (see backend/routes/userRoutes.js).
+ */
 export const userService = {
-  getAllUsers() {
-    return storageService.get(storageService.KEYS.USERS) || [];
+  /** GET /api/users */
+  async getAllUsers() {
+    const { data } = await apiClient.get('/users');
+    return data;
   },
 
-  getUserById(id) {
-    const users = this.getAllUsers();
-    return users.find((u) => u.id === id) || null;
+  /** GET /api/users/:id */
+  async getUserById(id) {
+    const { data } = await apiClient.get(`/users/${id}`);
+    return data;
   },
 
-  updateUser(id, updates) {
-    const users = this.getAllUsers();
-    const index = users.findIndex((u) => u.id === id);
-    if (index === -1) throw new Error('User not found');
-
-    const updatedUser = {
-      ...users[index],
-      ...updates,
-    };
-
-    users[index] = updatedUser;
-    storageService.set(storageService.KEYS.USERS, users);
-
-    // If updating current active auth user, update session as well
-    const currentAuth = storageService.get(storageService.KEYS.AUTH_USER);
-    if (currentAuth && currentAuth.id === id) {
-      storageService.set(storageService.KEYS.AUTH_USER, updatedUser);
-    }
-
-    return updatedUser;
+  /** PUT /api/users/:id */
+  async updateUser(id, updates) {
+    const { data } = await apiClient.put(`/users/${id}`, updates);
+    return data;
   },
 
-  updateUserRole(targetUserId, newRole, currentAdminId) {
-    if (targetUserId === currentAdminId && newRole !== 'admin') {
-      throw new Error('Self-demotion prevention: You cannot remove your own admin access.');
-    }
-    return this.updateUser(targetUserId, { role: newRole });
+  /** PATCH /api/users/:id/role */
+  async updateUserRole(targetUserId, newRole, currentAdminId) {
+    const { data } = await apiClient.patch(`/users/${targetUserId}/role`, {
+      role: newRole,
+      adminId: currentAdminId,
+    });
+    return data;
   },
 
-  updateUserStatus(targetUserId, newStatus, currentAdminId) {
-    if (targetUserId === currentAdminId && newStatus === 'inactive') {
-      throw new Error('You cannot deactivate your own admin account.');
-    }
-    return this.updateUser(targetUserId, { status: newStatus });
+  /** PATCH /api/users/:id/status */
+  async updateUserStatus(targetUserId, newStatus, currentAdminId) {
+    const { data } = await apiClient.patch(`/users/${targetUserId}/status`, {
+      status: newStatus,
+      adminId: currentAdminId,
+    });
+    return data;
   },
 
-  createUser(data) {
-    const users = this.getAllUsers();
-    const existing = users.find((u) => u.email.toLowerCase() === data.email.toLowerCase());
-    if (existing) {
-      throw new Error('A user with this email already exists.');
-    }
-
-    const newUser = {
-      id: `user-${Date.now()}`,
-      name: data.name.trim(),
-      email: data.email.trim().toLowerCase(),
-      role: data.role || 'reader',
-      bio: data.bio || 'New reader on InkSpace.',
-      avatarUrl: data.avatarUrl || `https://api.dicebear.com/7.x/initials/svg?seed=${encodeURIComponent(data.name)}`,
-      socialLinks: data.socialLinks || {},
-      status: 'active',
-      createdAt: new Date().toISOString(),
-    };
-
-    users.push(newUser);
-    storageService.set(storageService.KEYS.USERS, users);
-    return newUser;
+  /** POST /api/users */
+  async createUser(userData) {
+    const { data } = await apiClient.post('/users', userData);
+    return data;
   },
 };

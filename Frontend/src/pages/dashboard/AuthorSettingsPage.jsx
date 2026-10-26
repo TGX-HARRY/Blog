@@ -48,7 +48,7 @@ export default function AuthorSettingsPage() {
     }
   };
 
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault();
     if (!name.trim()) {
       toast.error('Name cannot be empty');
@@ -57,7 +57,7 @@ export default function AuthorSettingsPage() {
 
     setSaving(true);
     try {
-      updateProfile({
+      await updateProfile({
         name: name.trim(),
         bio: bio.trim(),
         avatarUrl,
@@ -68,6 +68,8 @@ export default function AuthorSettingsPage() {
           website: website.trim(),
         },
       });
+    } catch {
+      // Error toast already handled by updateProfile in AuthContext
     } finally {
       setSaving(false);
     }

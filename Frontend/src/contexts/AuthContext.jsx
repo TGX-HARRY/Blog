@@ -18,8 +18,8 @@ export function AuthProvider({ children }) {
     setLoading(false);
   }, []);
 
-  const login = (email, password) => {
-    const users = userService.getAllUsers();
+  const login = async (email, _password) => {
+    const users = await userService.getAllUsers();
     const found = users.find((u) => u.email.toLowerCase() === email.toLowerCase().trim());
 
     if (!found) {
@@ -36,9 +36,9 @@ export function AuthProvider({ children }) {
     return found;
   };
 
-  const register = ({ name, email, password, role = 'reader' }) => {
+  const register = async ({ name, email, password, role = 'reader' }) => {
     try {
-      const newUser = userService.createUser({
+      const newUser = await userService.createUser({
         name,
         email,
         role,
@@ -48,7 +48,8 @@ export function AuthProvider({ children }) {
       toast.success(`Account created! Welcome to InkSpace, ${newUser.name}.`);
       return newUser;
     } catch (err) {
-      toast.error(err.message);
+      const message = err.response?.data?.message || err.message;
+      toast.error(message);
       throw err;
     }
   };
@@ -59,8 +60,8 @@ export function AuthProvider({ children }) {
     toast.success('Successfully logged out.');
   };
 
-  const switchDemoRole = (targetRole) => {
-    const users = userService.getAllUsers();
+  const switchDemoRole = async (targetRole) => {
+    const users = await userService.getAllUsers();
     let demoUser;
 
     if (targetRole === 'admin') {
@@ -81,15 +82,17 @@ export function AuthProvider({ children }) {
     }
   };
 
-  const updateProfile = (updates) => {
+  const updateProfile = async (updates) => {
     if (!user) return;
     try {
-      const updated = userService.updateUser(user.id, updates);
+      const updated = await userService.updateUser(user.id, updates);
       setUser(updated);
+      storageService.set(storageService.KEYS.AUTH_USER, updated);
       toast.success('Profile updated successfully');
       return updated;
     } catch (e) {
-      toast.error(e.message || 'Failed to update profile');
+      const message = e.response?.data?.message || e.message || 'Failed to update profile';
+      toast.error(message);
       throw e;
     }
   };
