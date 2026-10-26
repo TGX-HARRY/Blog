@@ -115,14 +115,6 @@ export default function LoginPage() {
             </p>
           </div>
 
-          <div className="relative flex py-2 items-center mb-6">
-            <div className="flex-grow border-t border-[#272A35]" />
-            <span className="flex-shrink mx-4 text-[#71717A] text-[10px] uppercase tracking-wider font-mono">
-              Or email sign in
-            </span>
-            <div className="flex-grow border-t border-[#272A35]" />
-          </div>
-
           {error && (
             <div className="p-3 mb-4 rounded-xl bg-[#FB7185]/10 border border-[#FB7185]/20 text-[#FB7185] text-xs font-medium">
               {error}
