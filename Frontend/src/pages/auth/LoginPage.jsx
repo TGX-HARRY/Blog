@@ -115,44 +115,6 @@ export default function LoginPage() {
             </p>
           </div>
 
-          {/* 1-Click Demo Logins */}
-          <div className="space-y-2 mb-6">
-            <p className="text-[10px] font-bold uppercase tracking-wider text-[#71717A] font-mono">
-              Instant 1-Click Demo Profiles
-            </p>
-            <div className="grid grid-cols-3 gap-2">
-              <button
-                type="button"
-                onClick={() => handleDemoLogin('reader')}
-                className="flex flex-col items-center justify-center p-2.5 rounded-2xl border border-[#272A35] bg-[#0D0F14] hover:border-[#A78BFA]/50 hover:bg-[#171B24] transition-all text-xs group"
-              >
-                <BookOpen className="w-4 h-4 text-[#A78BFA] mb-1 group-hover:scale-110 transition-transform" />
-                <span className="font-semibold text-[#F5F5F7]">Reader</span>
-                <span className="text-[10px] text-[#71717A]">Jordan M.</span>
-              </button>
-
-              <button
-                type="button"
-                onClick={() => handleDemoLogin('author')}
-                className="flex flex-col items-center justify-center p-2.5 rounded-2xl border border-[#272A35] bg-[#0D0F14] hover:border-[#A78BFA]/50 hover:bg-[#171B24] transition-all text-xs group"
-              >
-                <UserCheck className="w-4 h-4 text-[#67E8F9] mb-1 group-hover:scale-110 transition-transform" />
-                <span className="font-semibold text-[#F5F5F7]">Author</span>
-                <span className="text-[10px] text-[#71717A]">Marcus C.</span>
-              </button>
-
-              <button
-                type="button"
-                onClick={() => handleDemoLogin('admin')}
-                className="flex flex-col items-center justify-center p-2.5 rounded-2xl border border-[#272A35] bg-[#0D0F14] hover:border-[#A78BFA]/50 hover:bg-[#171B24] transition-all text-xs group"
-              >
-                <ShieldCheck className="w-4 h-4 text-[#C084FC] mb-1 group-hover:scale-110 transition-transform" />
-                <span className="font-semibold text-[#F5F5F7]">Admin</span>
-                <span className="text-[10px] text-[#71717A]">Elena R.</span>
-              </button>
-            </div>
-          </div>
-
           <div className="relative flex py-2 items-center mb-6">
             <div className="flex-grow border-t border-[#272A35]" />
             <span className="flex-shrink mx-4 text-[#71717A] text-[10px] uppercase tracking-wider font-mono">
