@@ -1,15 +1,18 @@
 const mongoose = require("mongoose");
+const { urlValidator } = require("../utils/validator");
 
-const userSchema = new mongoose.Schema({
+const serSchema = new mongoose.Schema({
     username : {
         type: String,
         unique: true, 
         required: true, 
-        trim: true
+        trim: true,
+        minlength: 3,
+        maxlength:30
     },
     email: {
         type: String,
-        unqiue: true,
+        unique: true,
         required: true,
         lowercase: true, 
         trim: true
@@ -17,18 +20,21 @@ const userSchema = new mongoose.Schema({
     password_hash: {
         type: String, 
         trim: true, 
-        required: true
+        required: true,
+        select: false
     },
     role: {
         type: String,
         enum: ["ADMIN", "AUTHOR", "READER"],
         default: "AUTHOR", 
+        uppercase: true,
         required: true,
         trim: true
     },
     gender: {
         type: String,
         enum: ["MALE", "FEMALE", "OTHER", "NONE"],
+        uppercase: true,
         default: "NONE"
     },
     contact: {
@@ -41,21 +47,24 @@ const userSchema = new mongoose.Schema({
     },
     avatarUrl: {
         type: String,
-        trim: true
+        trim: true,
+        validator: urlValidator
     },
     status: {
-        type: Boolean,
-        trim: true
+        type: String,
+        enum: ["ACTIVE", "SUSPENDED", "BANNED"],
+        uppercase: true,
+        default: "ACTIVE"
     },
     socials: {
-        twitter: {type: String, trim: true},
-        linkedin: {type: String, trim: true},
-        github: {type: String, trim: true},
-        portfolio: {type: String, trim: true}
+        twitter: {type: String, trim: true, validator: urlValidator},
+        linkedin: {type: String, trim: true, validator: urlValidator},
+        github: {type: String, trim: true, validator: urlValidator},
+        portfolio: {type: String, trim: true, validator: urlValidator}
     }
 },
 {
     timestamps: true
 });
 
-module.exports = mongoose.model("user", userSchema);
+module.exports = mongoose.model("User", userSchema);
