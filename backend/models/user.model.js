@@ -48,7 +48,7 @@ const serSchema = new mongoose.Schema({
     avatarUrl: {
         type: String,
         trim: true,
-        validator: urlValidator
+        validate: urlValidator
     },
     status: {
         type: String,
@@ -57,10 +57,10 @@ const serSchema = new mongoose.Schema({
         default: "ACTIVE"
     },
     socials: {
-        twitter: {type: String, trim: true, validator: urlValidator},
-        linkedin: {type: String, trim: true, validator: urlValidator},
-        github: {type: String, trim: true, validator: urlValidator},
-        portfolio: {type: String, trim: true, validator: urlValidator}
+        twitter: {type: String, trim: true, validate: urlValidator},
+        linkedin: {type: String, trim: true, validate: urlValidator},
+        github: {type: String, trim: true, validate: urlValidator},
+        portfolio: {type: String, trim: true, validate: urlValidator}
     }
 },
 {

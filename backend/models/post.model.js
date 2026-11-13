@@ -1,0 +1,75 @@
+const mongoose = require("mongoose");
+const {urlValidator} = require("../utils/validator");
+
+const postSchema = new mongoose.Schema({
+    authorId: {
+        type: mongoose.Schema.Types.ObjectId,
+        ref: "User"
+    },
+    title: {
+        type: String, 
+        trim: true,
+        required: true,
+        unique: true
+    },
+    slug: {
+        type: String,
+        unique: true, 
+        lowercase: true, 
+        trim: true
+    },
+    content: {
+        type: String, 
+        trim: true
+    },
+    excerpt: {
+        type: String, 
+        trim: true
+    },
+    coverUrl: {
+        type: String, 
+        trim: true,
+        validate: urlValidator
+    },
+    tags: [{
+        type: String, 
+        trim: true,
+        lowercase: true
+    }],
+    categories: [{
+        type: String, 
+        trim: true,
+        lowercase: true,
+    }],
+    status: {
+        type: String,
+        enum: ["PUBLISHED", "PENDING APPROVAL", "REJECTED"],
+        default: "PENDING APPROVAL",
+        trim: true,
+        index: true
+    },
+    views: {
+        type: Number,
+        default: 0
+    },
+    likes: [{
+        type: mongoose.Schema.Types.ObjectId,
+        ref: "User"
+    }],
+    commentCount: {
+        type: Number,
+        default: 0
+    },
+    featured : {
+        type: Boolean,
+        default: false
+    },
+    publishedAt : {
+        type: Date,
+    }
+},
+{
+    timestamps: true
+});
+
+module.exports = mongoose.model("Post", postSchema);
