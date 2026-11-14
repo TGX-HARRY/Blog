@@ -23,7 +23,7 @@ const postSchema = new mongoose.Schema({
         trim: true,
         minlength: 200,
         maxlength: 30000
-    },
+    }, 
     excerpt: {
         type: String, 
         trim: true
