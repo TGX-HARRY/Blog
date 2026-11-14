@@ -1,7 +1,7 @@
 const mongoose = require("mongoose");
 const { urlValidator } = require("../utils/validator");
 
-const serSchema = new mongoose.Schema({
+const UserSchema = new mongoose.Schema({
     username : {
         type: String,
         unique: true, 
@@ -67,4 +67,4 @@ const serSchema = new mongoose.Schema({
     timestamps: true
 });
 
-module.exports = mongoose.model("User", userSchema);
+module.exports = mongoose.model("User", UserSchema);

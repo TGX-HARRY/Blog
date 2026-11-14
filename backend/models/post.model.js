@@ -1,7 +1,7 @@
 const mongoose = require("mongoose");
 const {urlValidator} = require("../utils/validator");
 
-const postSchema = new mongoose.Schema({
+const PostSchema = new mongoose.Schema({
     authorId: {
         type: mongoose.Schema.Types.ObjectId,
         ref: "User"
@@ -74,4 +74,4 @@ const postSchema = new mongoose.Schema({
     timestamps: true
 });
 
-module.exports = mongoose.model("Post", postSchema);
+module.exports = mongoose.model("Post", PostSchema);
