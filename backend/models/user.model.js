@@ -56,6 +56,10 @@ const UserSchema = new mongoose.Schema({
         uppercase: true,
         default: "ACTIVE"
     },
+    isEmailVerified: {
+        type: Boolean,
+        default: false
+    },
     socials: {
         twitter: {type: String, trim: true, validate: urlValidator},
         linkedin: {type: String, trim: true, validate: urlValidator},
