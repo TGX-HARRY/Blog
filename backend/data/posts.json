@@ -105,7 +105,7 @@
     "status": "published",
     "publishedAt": "2026-10-20T10:00:00.000Z",
     "scheduledAt": null,
-    "views": 4822,
+    "views": 4824,
     "likes": [
       "user-reader",
       "user-author-2",
@@ -118,7 +118,7 @@
     "seoTitle": "Architecture of Modern High-Throughput Event Streaming Systems | InkSpace",
     "seoDescription": "Zero-copy I/O and partitioned log semantics explained for backend architects.",
     "createdAt": "2026-10-18T08:15:00.000Z",
-    "updatedAt": "2026-10-26T10:20:10.713Z",
+    "updatedAt": "2026-10-27T18:17:52.488Z",
     "content": "## The Evolution of the Distributed Commit Log\n\nIn high-concurrency systems, the database is often the first bottleneck. Traditional relational databases rely on table-level and row-level locks, two-phase commits (2PC), and complex B-Tree balance operations that degrade under write-heavy workloads.\n\nModern event streaming architectures inverted this paradigm by adopting the append-only commit log. By treating data as an immutable sequence of events ordered by offset, disk access shifts from random seeks to sequential writes.\n\n> \"A distributed log is not merely a transport pipeline; it is the single source of truth from which all derived materializations flow.\"\n\n### Key Principles of Sequential Log Storage\n\nThe storage engine relies heavily on three core operating system mechanics:\n\n1. **Page Cache Utilization:** Utilizing OS page cache rather than application-space memory buffers avoids double-buffering and GC pauses.\n2. **Zero-Copy Data Transfer:** Linux's `sendfile()` system call transfers bytes directly from kernel page cache to socket buffers without passing through user space.\n3. **Partitioned Parallelism:** Horizontally scaling across consumer groups by distributing partitions among brokers.\n\n```rust\n// Example: Minimal zero-copy append loop in modern Rust\npub struct PartitionLog {\n    file: std::fs::File,\n    current_offset: u64,\n}\n\nimpl PartitionLog {\n    pub fn append_record(&mut self, payload: &[u8]) -> std::io::Result<u64> {\n        let length = payload.len() as u32;\n        // Prefix with 4-byte big-endian framing\n        self.file.write_all(&length.to_be_bytes())?;\n        self.file.write_all(payload)?;\n        \n        let assigned_offset = self.current_offset;\n        self.current_offset += 1;\n        Ok(assigned_offset)\n    }\n}\n```\n\n### Latency Profiles Across Workload Classes\n\n| Workload Type | P50 Latency | P99 Latency | Max Throughput |\n| :--- | :--- | :--- | :--- |\n| In-Memory Batching | 0.42 ms | 1.85 ms | 1,200,000 evt/s |\n| Immediate Disk Fsync | 3.10 ms | 14.2 ms | 85,000 evt/s |\n| Zero-Copy Network Relay | 0.85 ms | 4.10 ms | 850,000 evt/s |\n\n### Designing for Fault Tolerance\n\nWhen building distributed partitions, consistency is guaranteed through quorum consensus. Every partition elects a leader broker while replica nodes pull incremental log segments. If a partition leader fails, the cluster controller promotes the most up-to-date in-sync replica (ISR).\n\nBy embracing immutable storage, modern engineering teams ensure zero data loss while sustaining blistering throughput."
   },
   {

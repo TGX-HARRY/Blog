@@ -130,5 +130,16 @@
     "status": "approved",
     "createdAt": "2026-10-26T10:18:32.870Z",
     "updatedAt": "2026-10-26T10:18:32.870Z"
+  },
+  {
+    "id": "comm-1793125084650",
+    "postId": "post-1",
+    "userId": "user-1793104318726",
+    "parentId": null,
+    "body": "xcz",
+    "isApproved": true,
+    "status": "approved",
+    "createdAt": "2026-10-27T18:18:04.650Z",
+    "updatedAt": "2026-10-27T18:18:04.650Z"
   }
 ]
