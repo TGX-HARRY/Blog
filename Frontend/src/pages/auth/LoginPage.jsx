@@ -125,7 +125,11 @@ export default function LoginPage() {
           <div className="mb-5">
             <GoogleSignInButton
               text="signin_with"
-              onSuccess={() => navigate(from, { replace: true })}
+              onSuccess={(userRole) => {
+                if (userRole === 'admin') navigate('/admin');
+                else if (userRole === 'author') navigate('/dashboard');
+                else navigate(from, { replace: true });
+              }}
             />
           </div>
 

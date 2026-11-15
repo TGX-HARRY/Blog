@@ -131,7 +131,7 @@ export default function RegisterPage() {
             <GoogleSignInButton
               text="signup_with"
               role={role}
-              onSuccess={() => navigate(role === 'author' ? '/dashboard' : '/')}
+              onSuccess={(userRole) => navigate(userRole === 'author' ? '/dashboard' : '/')}
             />
           </div>
 

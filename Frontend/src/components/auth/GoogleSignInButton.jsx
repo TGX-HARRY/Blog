@@ -1,9 +1,19 @@
 import React, { useState, useEffect, useRef } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../../contexts/AuthContext';
 import {
   GOOGLE_CLIENT_ID,
   isGoogleAuthEnabled,
+  decodeGoogleCredential,
 } from '../../utils/googleAuth';
+import {
+  BookOpen,
+  PenSquare,
+  CheckCircle2,
+  ArrowRight,
+  X,
+  Sparkles,
+} from 'lucide-react';
 import toast from 'react-hot-toast';
 
 /**
@@ -35,7 +45,10 @@ function GoogleGIcon({ className = 'w-4 h-4' }) {
 /**
  * Sign In / Sign Up with Google Component (Frontend-Only)
  *
- * Uses official Google Identity Services (GSI) and Google OAuth 2.0.
+ * Flow:
+ * - Returning users: Logs in immediately without any questions.
+ * - New users: Displays an onboarding modal to choose between "Reader" and "Author"
+ *   before finalizing their InkSpace profile.
  */
 export default function GoogleSignInButton({
   text = 'signin_with', // 'signin_with' | 'signup_with' | 'continue_with'
@@ -43,12 +56,50 @@ export default function GoogleSignInButton({
   role = 'reader',
   className = '',
 }) {
-  const { loginWithGoogle, loginWithGoogleCredential } = useAuth();
+  const { loginWithGoogle, checkUserExists } = useAuth();
+  const navigate = useNavigate();
   const [loading, setLoading] = useState(false);
   const [gsiRendered, setGsiRendered] = useState(false);
   const googleBtnContainerRef = useRef(null);
 
+  // Post-OAuth role selection modal state
+  const [showRoleModal, setShowRoleModal] = useState(false);
+  const [selectedRole, setSelectedRole] = useState(role);
+  const [pendingGoogleUser, setPendingGoogleUser] = useState(null);
+
   const googleAuthReady = isGoogleAuthEnabled();
+
+  /**
+   * Processes resolved Google profile details:
+   * - If existing user -> logs in directly.
+   * - If new user -> opens role selection modal.
+   */
+  const handleGoogleProfileResolved = async (profile) => {
+    try {
+      setLoading(true);
+      const existingUser = await checkUserExists(profile.email);
+
+      if (existingUser) {
+        // Returning user: authenticate immediately
+        const loggedIn = await loginWithGoogle(profile);
+        if (onSuccess) onSuccess(loggedIn.role);
+        else {
+          if (loggedIn.role === 'admin') navigate('/admin');
+          else if (loggedIn.role === 'author') navigate('/dashboard');
+          else navigate('/');
+        }
+      } else {
+        // First-time Google user: ask for role
+        setPendingGoogleUser(profile);
+        setSelectedRole(role || 'reader');
+        setShowRoleModal(true);
+      }
+    } catch (err) {
+      toast.error(err.message || 'Google authentication failed');
+    } finally {
+      setLoading(false);
+    }
+  };
 
   // Initialize official Google Identity Services & render Google button
   useEffect(() => {
@@ -64,15 +115,17 @@ export default function GoogleSignInButton({
           client_id: GOOGLE_CLIENT_ID,
           callback: async (response) => {
             if (!response?.credential) return;
-            setLoading(true);
-            try {
-              await loginWithGoogleCredential(response.credential, role);
-              if (onSuccess) onSuccess();
-            } catch (err) {
-              toast.error(err.message || 'Google authentication failed');
-            } finally {
-              setLoading(false);
+            const payload = decodeGoogleCredential(response.credential);
+            if (!payload?.email) {
+              toast.error('Unable to parse Google authentication token.');
+              return;
             }
+            await handleGoogleProfileResolved({
+              name: payload.name || payload.given_name || payload.email.split('@')[0],
+              email: payload.email,
+              avatarUrl: payload.picture,
+              googleId: payload.sub,
+            });
           },
           auto_select: false,
           cancel_on_tap_outside: true,
@@ -111,7 +164,7 @@ export default function GoogleSignInButton({
     return () => {
       if (timer) clearInterval(timer);
     };
-  }, [googleAuthReady, text, onSuccess, role, loginWithGoogleCredential]);
+  }, [googleAuthReady, text, role]);
 
   // Click handler for custom Google button — triggers OAuth2 TokenClient popup
   const handleGoogleClick = () => {
@@ -129,7 +182,6 @@ export default function GoogleSignInButton({
           callback: async (tokenResponse) => {
             if (tokenResponse.error) {
               setLoading(false);
-              console.warn('Google OAuth token response:', tokenResponse);
               if (tokenResponse.error === 'popup_closed_by_user') {
                 return;
               }
@@ -142,7 +194,6 @@ export default function GoogleSignInButton({
 
             if (tokenResponse.access_token) {
               try {
-                // Fetch verified profile directly from Google's OpenID userinfo endpoint
                 const res = await fetch('https://www.googleapis.com/oauth2/v3/userinfo', {
                   headers: { Authorization: `Bearer ${tokenResponse.access_token}` },
                 });
@@ -150,14 +201,12 @@ export default function GoogleSignInButton({
                   throw new Error('Failed to retrieve Google profile details.');
                 }
                 const profile = await res.json();
-                await loginWithGoogle({
+                await handleGoogleProfileResolved({
                   name: profile.name || profile.given_name || profile.email.split('@')[0],
                   email: profile.email,
                   avatarUrl: profile.picture,
                   googleId: profile.sub,
-                  role,
                 });
-                if (onSuccess) onSuccess();
               } catch (err) {
                 toast.error(err.message || 'Google sign-in failed');
               } finally {
@@ -180,6 +229,34 @@ export default function GoogleSignInButton({
     }
   };
 
+  /**
+   * Finalizes registration once the new user chooses Reader or Author
+   */
+  const handleConfirmRole = async () => {
+    if (!pendingGoogleUser) return;
+
+    setLoading(true);
+    try {
+      await loginWithGoogle({
+        ...pendingGoogleUser,
+        role: selectedRole,
+      });
+
+      setShowRoleModal(false);
+
+      if (onSuccess) {
+        onSuccess(selectedRole);
+      } else {
+        if (selectedRole === 'author') navigate('/dashboard');
+        else navigate('/');
+      }
+    } catch (err) {
+      toast.error(err.message || 'Failed to complete registration');
+    } finally {
+      setLoading(false);
+    }
+  };
+
   const buttonLabel =
     text === 'signup_with'
       ? 'Sign up with Google'
@@ -189,7 +266,7 @@ export default function GoogleSignInButton({
 
   return (
     <div className={`w-full ${className}`}>
-      {/* Official Google Button Container (Always present in DOM so Google GSI can render into it) */}
+      {/* Official Google Button Container */}
       <div
         className={`w-full flex justify-center min-h-[44px] ${
           googleAuthReady && gsiRendered ? 'block' : 'hidden'
@@ -198,7 +275,7 @@ export default function GoogleSignInButton({
         <div ref={googleBtnContainerRef} className="w-full flex justify-center" />
       </div>
 
-      {/* Styled Google Branded Button (Visible when official GSI button is loading or as interactive trigger) */}
+      {/* Styled Google Branded Button */}
       {(!googleAuthReady || !gsiRendered) && (
         <button
           type="button"
@@ -209,6 +286,152 @@ export default function GoogleSignInButton({
           <GoogleGIcon className="w-4 h-4 shrink-0 transition-transform group-hover:scale-110" />
           <span>{loading ? 'Connecting with Google...' : buttonLabel}</span>
         </button>
+      )}
+
+      {/* Post-Signup Role Selection Modal for First-Time Google Users */}
+      {showRoleModal && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-md animate-fade-in">
+          <div className="bg-[#11141B] border border-[#272A35] rounded-3xl max-w-lg w-full p-6 sm:p-8 shadow-dark-elevated relative overflow-hidden">
+            {/* Ambient background glows */}
+            <div className="absolute -top-20 -right-20 w-48 h-48 bg-[#8B5CF6]/15 rounded-full blur-3xl pointer-events-none" />
+            <div className="absolute -bottom-20 -left-20 w-48 h-48 bg-[#67E8F9]/10 rounded-full blur-3xl pointer-events-none" />
+
+            {/* Modal Header */}
+            <div className="flex items-start justify-between pb-5 border-b border-[#272A35]/80 relative z-10">
+              <div className="flex items-center gap-3.5">
+                <img
+                  src={
+                    pendingGoogleUser?.avatarUrl ||
+                    `https://api.dicebear.com/7.x/initials/svg?seed=${encodeURIComponent(
+                      pendingGoogleUser?.name || 'User'
+                    )}`
+                  }
+                  alt={pendingGoogleUser?.name}
+                  className="w-11 h-11 rounded-2xl object-cover ring-2 ring-[#8B5CF6]/40 shadow-sm shrink-0"
+                />
+                <div>
+                  <div className="flex items-center gap-1.5">
+                    <span className="text-[10px] font-mono uppercase font-bold text-[#A78BFA] tracking-wider">
+                      Google Account Connected
+                    </span>
+                    <Sparkles className="w-3 h-3 text-[#A78BFA]" />
+                  </div>
+                  <h3 className="text-base font-bold text-[#F5F5F7] font-serif-title">
+                    Welcome, {pendingGoogleUser?.name?.split(' ')[0] || 'friend'}!
+                  </h3>
+                  <p className="text-[11px] text-[#71717A] truncate max-w-[240px]">
+                    {pendingGoogleUser?.email}
+                  </p>
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() => setShowRoleModal(false)}
+                className="p-1 rounded-lg text-[#71717A] hover:text-[#F5F5F7] hover:bg-[#171B24] transition-colors"
+                title="Cancel"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            {/* Modal Body: Role Selection */}
+            <div className="py-6 space-y-3 relative z-10">
+              <p className="text-xs text-[#A1A1AA] leading-relaxed">
+                Choose how you would like to participate in the InkSpace community. You can change this anytime later.
+              </p>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-2">
+                {/* Reader Card */}
+                <button
+                  type="button"
+                  onClick={() => setSelectedRole('reader')}
+                  className={`p-4 rounded-2xl border text-left transition-all relative flex flex-col justify-between ${
+                    selectedRole === 'reader'
+                      ? 'border-[#8B5CF6] bg-[#8B5CF6]/10 ring-1 ring-[#8B5CF6] shadow-glow-purple'
+                      : 'border-[#272A35] bg-[#0D0F14] hover:bg-[#171B24] text-[#A1A1AA]'
+                  }`}
+                >
+                  <div>
+                    <div className="flex items-center justify-between mb-3">
+                      <div className="w-9 h-9 rounded-xl bg-[#171B24] border border-[#272A35] flex items-center justify-center">
+                        <BookOpen className="w-4 h-4 text-[#A78BFA]" />
+                      </div>
+                      {selectedRole === 'reader' && (
+                        <CheckCircle2 className="w-4 h-4 text-[#A78BFA]" />
+                      )}
+                    </div>
+                    <h4 className="text-sm font-bold text-[#F5F5F7]">
+                      Reader
+                    </h4>
+                    <p className="text-[11px] text-[#71717A] mt-1.5 leading-relaxed">
+                      Explore curated developer stories, bookmark deep-dive architectural essays, and join discussions.
+                    </p>
+                  </div>
+                  <span className="inline-block mt-3 text-[9px] font-mono font-semibold uppercase px-2 py-0.5 rounded bg-[#171B24] text-[#A1A1AA] border border-[#272A35] w-fit">
+                    Audience & Member
+                  </span>
+                </button>
+
+                {/* Author Card */}
+                <button
+                  type="button"
+                  onClick={() => setSelectedRole('author')}
+                  className={`p-4 rounded-2xl border text-left transition-all relative flex flex-col justify-between ${
+                    selectedRole === 'author'
+                      ? 'border-[#67E8F9] bg-[#67E8F9]/10 ring-1 ring-[#67E8F9] shadow-glow-cyan'
+                      : 'border-[#272A35] bg-[#0D0F14] hover:bg-[#171B24] text-[#A1A1AA]'
+                  }`}
+                >
+                  <div>
+                    <div className="flex items-center justify-between mb-3">
+                      <div className="w-9 h-9 rounded-xl bg-[#171B24] border border-[#272A35] flex items-center justify-center">
+                        <PenSquare className="w-4 h-4 text-[#67E8F9]" />
+                      </div>
+                      {selectedRole === 'author' && (
+                        <CheckCircle2 className="w-4 h-4 text-[#67E8F9]" />
+                      )}
+                    </div>
+                    <h4 className="text-sm font-bold text-[#F5F5F7]">
+                      Author
+                    </h4>
+                    <p className="text-[11px] text-[#71717A] mt-1.5 leading-relaxed">
+                      Write and publish technical articles, access the dark author studio, draft posts in Markdown, and manage stories.
+                    </p>
+                  </div>
+                  <span className="inline-block mt-3 text-[9px] font-mono font-semibold uppercase px-2 py-0.5 rounded bg-[#171B24] text-[#A1A1AA] border border-[#272A35] w-fit">
+                    Creator Studio Access
+                  </span>
+                </button>
+              </div>
+            </div>
+
+            {/* Modal Footer: Confirmation CTA */}
+            <div className="pt-2 border-t border-[#272A35]/80 flex flex-col sm:flex-row items-center gap-3 relative z-10">
+              <button
+                type="button"
+                onClick={handleConfirmRole}
+                disabled={loading}
+                className="w-full sm:flex-1 py-3 px-4 rounded-xl bg-gradient-to-r from-[#8B5CF6] to-[#7C3AED] hover:from-[#7C3AED] hover:to-[#6D28D9] text-white font-semibold text-xs shadow-glow-purple transition-all flex items-center justify-center gap-2"
+              >
+                <span>
+                  {loading
+                    ? 'Setting up profile...'
+                    : `Complete Sign-Up as ${
+                        selectedRole === 'author' ? 'Author' : 'Reader'
+                      }`}
+                </span>
+                <ArrowRight className="w-3.5 h-3.5" />
+              </button>
+              <button
+                type="button"
+                onClick={() => setShowRoleModal(false)}
+                className="w-full sm:w-auto py-3 px-4 rounded-xl border border-[#272A35] hover:bg-[#171B24] text-xs text-[#71717A] hover:text-[#F5F5F7] transition-colors"
+              >
+                Cancel
+              </button>
+            </div>
+          </div>
+        </div>
       )}
     </div>
   );
