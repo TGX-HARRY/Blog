@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../../contexts/AuthContext';
 import {
@@ -13,11 +13,12 @@ import {
   ArrowRight,
   X,
   Sparkles,
+  Loader2,
 } from 'lucide-react';
 import toast from 'react-hot-toast';
 
 /**
- * Standard multi-color Google 'G' brand logo
+ * High-definition multi-color Google 'G' brand logo
  */
 function GoogleGIcon({ className = 'w-4 h-4' }) {
   return (
@@ -45,10 +46,11 @@ function GoogleGIcon({ className = 'w-4 h-4' }) {
 /**
  * Sign In / Sign Up with Google Component (Frontend-Only)
  *
- * Flow:
- * - Returning users: Logs in immediately without any questions.
- * - New users: Displays an onboarding modal to choose between "Reader" and "Author"
- *   before finalizing their InkSpace profile.
+ * Designed with InkSpace's premium dark editorial theme:
+ * - Ambient gradient rim on hover
+ * - Smooth micro-animations
+ * - Direct Google OAuth popup flow
+ * - Automatic role onboarding modal for new users
  */
 export default function GoogleSignInButton({
   text = 'signin_with', // 'signin_with' | 'signup_with' | 'continue_with'
@@ -59,8 +61,6 @@ export default function GoogleSignInButton({
   const { loginWithGoogle, checkUserExists } = useAuth();
   const navigate = useNavigate();
   const [loading, setLoading] = useState(false);
-  const [gsiRendered, setGsiRendered] = useState(false);
-  const googleBtnContainerRef = useRef(null);
 
   // Post-OAuth role selection modal state
   const [showRoleModal, setShowRoleModal] = useState(false);
@@ -101,7 +101,7 @@ export default function GoogleSignInButton({
     }
   };
 
-  // Initialize official Google Identity Services & render Google button
+  // Background initialization of Google Identity Services for One-Tap support if available
   useEffect(() => {
     if (!googleAuthReady) return;
 
@@ -130,23 +130,8 @@ export default function GoogleSignInButton({
           auto_select: false,
           cancel_on_tap_outside: true,
         });
-
-        if (googleBtnContainerRef.current) {
-          googleBtnContainerRef.current.innerHTML = '';
-          window.google.accounts.id.renderButton(googleBtnContainerRef.current, {
-            type: 'standard',
-            theme: 'filled_black',
-            size: 'large',
-            text: text === 'signup_with' ? 'signup_with' : 'signin_with',
-            shape: 'rectangular',
-            logo_alignment: 'left',
-            width: Math.min(Math.max(googleBtnContainerRef.current.offsetWidth || 340, 280), 400),
-          });
-          setGsiRendered(true);
-        }
         return true;
       } catch (e) {
-        console.warn('Google GSI initialization notice:', e);
         return false;
       }
     };
@@ -155,10 +140,10 @@ export default function GoogleSignInButton({
       let attempts = 0;
       timer = setInterval(() => {
         attempts++;
-        if (tryInitGsi() || attempts > 20) {
+        if (tryInitGsi() || attempts > 15) {
           clearInterval(timer);
         }
-      }, 250);
+      }, 300);
     }
 
     return () => {
@@ -186,7 +171,7 @@ export default function GoogleSignInButton({
                 return;
               }
               toast.error(
-                `Google OAuth Error: ${tokenResponse.error}. Check Authorized JavaScript Origins in Google Cloud Console.`,
+                `Google OAuth: ${tokenResponse.error}. Ensure http://localhost:5173 is in Authorized JavaScript Origins in Google Cloud Console.`,
                 { duration: 5000 }
               );
               return;
@@ -261,32 +246,54 @@ export default function GoogleSignInButton({
     text === 'signup_with'
       ? 'Sign up with Google'
       : text === 'continue_with'
-      ? 'Continue with Google'
-      : 'Sign in with Google';
+        ? 'Continue with Google'
+        : 'Sign in with Google';
+
+  const subtitleLabel =
+    text === 'signup_with'
+      ? 'Instant profile setup & 1-click access'
+      : 'Fast & secure authentication';
 
   return (
     <div className={`w-full ${className}`}>
-      {/* Official Google Button Container */}
-      <div
-        className={`w-full flex justify-center min-h-[44px] ${
-          googleAuthReady && gsiRendered ? 'block' : 'hidden'
-        }`}
+      {/* Premium Dark Editorial Google Button */}
+      <button
+        type="button"
+        onClick={handleGoogleClick}
+        disabled={loading}
+        className="relative w-full group overflow-hidden rounded-2xl p-[1px] transition-all duration-300 focus:outline-none focus:ring-2 focus:ring-[#8B5CF6]/50 active:scale-[0.985] text-left"
       >
-        <div ref={googleBtnContainerRef} className="w-full flex justify-center" />
-      </div>
+        {/* Ambient Gradient Rim (Glows on Hover) */}
+        <div className="absolute inset-0 rounded-2xl bg-gradient-to-r from-[#272A35] via-[#3B3F50] to-[#272A35] group-hover:from-[#8B5CF6] group-hover:via-[#A78BFA] group-hover:to-[#67E8F9] transition-all duration-500 opacity-90 group-hover:opacity-100" />
 
-      {/* Styled Google Branded Button */}
-      {(!googleAuthReady || !gsiRendered) && (
-        <button
-          type="button"
-          onClick={handleGoogleClick}
-          disabled={loading}
-          className="w-full py-2.5 px-4 rounded-xl border border-[#272A35] bg-[#0D0F14] hover:bg-[#171B24] text-[#F5F5F7] hover:border-[#3F4354] font-medium text-xs transition-all flex items-center justify-center gap-2.5 shadow-xs group"
-        >
-          <GoogleGIcon className="w-4 h-4 shrink-0 transition-transform group-hover:scale-110" />
-          <span>{loading ? 'Connecting with Google...' : buttonLabel}</span>
-        </button>
-      )}
+        {/* Button Surface */}
+        <div className="relative flex items-center justify-between w-full px-4 sm:px-5 py-3 rounded-[15px] bg-[#0E1117] group-hover:bg-[#121622] transition-colors duration-300 shadow-dark-elevated">
+          {/* Left: Google Icon & Typography */}
+          <div className="flex items-center gap-3.5 min-w-0">
+            <div className="w-9 h-9 rounded-xl bg-[#171B24] border border-[#272A35] group-hover:border-[#8B5CF6]/40 flex items-center justify-center p-2 transition-all duration-300 group-hover:shadow-[0_0_14px_rgba(139,92,246,0.25)] shrink-0">
+              {loading ? (
+                <Loader2 className="w-4 h-4 text-[#A78BFA] animate-spin" />
+              ) : (
+                <GoogleGIcon className="w-4 h-4 transition-transform duration-300 group-hover:scale-110" />
+              )}
+            </div>
+
+            <div className="min-w-0">
+              <span className="block text-xs font-bold text-[#F5F5F7] tracking-wide group-hover:text-white transition-colors truncate">
+                {loading ? 'Connecting with Google...' : buttonLabel}
+              </span>
+              <span className="block text-[10px] text-[#71717A] font-mono tracking-tight group-hover:text-[#A1A1AA] transition-colors truncate">
+                {subtitleLabel}
+              </span>
+            </div>
+          </div>
+
+          {/* Right: Subtle Action Pill */}
+          <div className="w-7 h-7 rounded-lg bg-[#171B24]/80 border border-[#272A35] group-hover:border-[#8B5CF6]/40 flex items-center justify-center text-[#71717A] group-hover:text-[#A78BFA] transition-all duration-300 group-hover:translate-x-0.5 shrink-0 ml-2">
+            <ArrowRight className="w-3.5 h-3.5" />
+          </div>
+        </div>
+      </button>
 
       {/* Post-Signup Role Selection Modal for First-Time Google Users */}
       {showRoleModal && (
@@ -345,11 +352,10 @@ export default function GoogleSignInButton({
                 <button
                   type="button"
                   onClick={() => setSelectedRole('reader')}
-                  className={`p-4 rounded-2xl border text-left transition-all relative flex flex-col justify-between ${
-                    selectedRole === 'reader'
-                      ? 'border-[#8B5CF6] bg-[#8B5CF6]/10 ring-1 ring-[#8B5CF6] shadow-glow-purple'
-                      : 'border-[#272A35] bg-[#0D0F14] hover:bg-[#171B24] text-[#A1A1AA]'
-                  }`}
+                  className={`p-4 rounded-2xl border text-left transition-all relative flex flex-col justify-between ${selectedRole === 'reader'
+                    ? 'border-[#8B5CF6] bg-[#8B5CF6]/10 ring-1 ring-[#8B5CF6] shadow-glow-purple'
+                    : 'border-[#272A35] bg-[#0D0F14] hover:bg-[#171B24] text-[#A1A1AA]'
+                    }`}
                 >
                   <div>
                     <div className="flex items-center justify-between mb-3">
@@ -376,11 +382,10 @@ export default function GoogleSignInButton({
                 <button
                   type="button"
                   onClick={() => setSelectedRole('author')}
-                  className={`p-4 rounded-2xl border text-left transition-all relative flex flex-col justify-between ${
-                    selectedRole === 'author'
-                      ? 'border-[#67E8F9] bg-[#67E8F9]/10 ring-1 ring-[#67E8F9] shadow-glow-cyan'
-                      : 'border-[#272A35] bg-[#0D0F14] hover:bg-[#171B24] text-[#A1A1AA]'
-                  }`}
+                  className={`p-4 rounded-2xl border text-left transition-all relative flex flex-col justify-between ${selectedRole === 'author'
+                    ? 'border-[#67E8F9] bg-[#67E8F9]/10 ring-1 ring-[#67E8F9] shadow-glow-cyan'
+                    : 'border-[#272A35] bg-[#0D0F14] hover:bg-[#171B24] text-[#A1A1AA]'
+                    }`}
                 >
                   <div>
                     <div className="flex items-center justify-between mb-3">
@@ -416,9 +421,8 @@ export default function GoogleSignInButton({
                 <span>
                   {loading
                     ? 'Setting up profile...'
-                    : `Complete Sign-Up as ${
-                        selectedRole === 'author' ? 'Author' : 'Reader'
-                      }`}
+                    : `Complete Sign-Up as ${selectedRole === 'author' ? 'Author' : 'Reader'
+                    }`}
                 </span>
                 <ArrowRight className="w-3.5 h-3.5" />
               </button>
