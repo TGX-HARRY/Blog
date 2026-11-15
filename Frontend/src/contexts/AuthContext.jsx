@@ -228,6 +228,15 @@ export function AuthProvider({ children }) {
     }
   };
 
+  /**
+   * Checks whether a user with the given email already exists.
+   */
+  const checkUserExists = async (email) => {
+    if (!email) return null;
+    const users = await getUsersList();
+    return users.find((u) => u.email.toLowerCase() === email.toLowerCase().trim()) || null;
+  };
+
   const value = {
     user,
     loading,
@@ -238,6 +247,7 @@ export function AuthProvider({ children }) {
     register,
     loginWithGoogle,
     loginWithGoogleCredential,
+    checkUserExists,
     logout,
     switchDemoRole,
     updateProfile,
