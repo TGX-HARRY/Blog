@@ -1,6 +1,7 @@
 import React, { createContext, useContext, useState, useEffect } from 'react';
 import { storageService } from '../services/storageService';
 import { userService } from '../services/userService';
+import { decodeGoogleCredential } from '../utils/googleAuth';
 import toast from 'react-hot-toast';
 
 const AuthContext = createContext(null);
@@ -18,8 +19,16 @@ export function AuthProvider({ children }) {
     setLoading(false);
   }, []);
 
+  const getUsersList = async () => {
+    try {
+      return await userService.getAllUsers();
+    } catch {
+      return storageService.get(storageService.KEYS.USERS) || [];
+    }
+  };
+
   const login = async (email, _password) => {
-    const users = await userService.getAllUsers();
+    const users = await getUsersList();
     const found = users.find((u) => u.email.toLowerCase() === email.toLowerCase().trim());
 
     if (!found) {
@@ -48,20 +57,142 @@ export function AuthProvider({ children }) {
       toast.success(`Account created! Welcome to InkSpace, ${newUser.name}.`);
       return newUser;
     } catch (err) {
-      const message = err.response?.data?.message || err.message;
-      toast.error(message);
-      throw err;
+      // Fallback in case of frontend-only storage mode without running backend
+      const fallbackUser = {
+        id: `user-${Date.now()}`,
+        name: name.trim(),
+        email: email.trim().toLowerCase(),
+        role,
+        bio: 'New reader on InkSpace.',
+        avatarUrl: `https://api.dicebear.com/7.x/initials/svg?seed=${encodeURIComponent(name)}`,
+        socialLinks: {},
+        status: 'active',
+        createdAt: new Date().toISOString(),
+      };
+      const currentStored = storageService.get(storageService.KEYS.USERS) || [];
+      storageService.set(storageService.KEYS.USERS, [...currentStored, fallbackUser]);
+      setUser(fallbackUser);
+      storageService.set(storageService.KEYS.AUTH_USER, fallbackUser);
+      toast.success(`Account created! Welcome to InkSpace, ${fallbackUser.name}.`);
+      return fallbackUser;
     }
+  };
+
+  /**
+   * Frontend-only Google Sign-In handler.
+   * Authenticates with Google user payload or auto-registers new member.
+   */
+  const loginWithGoogle = async (googleUser) => {
+    if (!googleUser || !googleUser.email) {
+      throw new Error('Invalid Google account information.');
+    }
+
+    const emailTrimmed = googleUser.email.toLowerCase().trim();
+    const name = googleUser.name?.trim() || emailTrimmed.split('@')[0];
+    const avatarUrl =
+      googleUser.avatarUrl ||
+      googleUser.picture ||
+      `https://api.dicebear.com/7.x/initials/svg?seed=${encodeURIComponent(name)}`;
+    const role = googleUser.role || 'reader';
+
+    const users = await getUsersList();
+    const existing = users.find((u) => u.email.toLowerCase() === emailTrimmed);
+
+    if (existing) {
+      if (existing.status === 'inactive') {
+        throw new Error('This account has been deactivated. Please contact an administrator.');
+      }
+
+      const updatedUser = {
+        ...existing,
+        avatarUrl: existing.avatarUrl || avatarUrl,
+        authProvider: 'google',
+        googleId: googleUser.sub || googleUser.googleId || existing.googleId,
+      };
+
+      setUser(updatedUser);
+      storageService.set(storageService.KEYS.AUTH_USER, updatedUser);
+      toast.success(`Welcome back, ${updatedUser.name}! Signed in with Google.`);
+      return updatedUser;
+    }
+
+    // New Google member registration
+    try {
+      const created = await userService.createUser({
+        name,
+        email: emailTrimmed,
+        role,
+        avatarUrl,
+        bio: googleUser.bio || 'New reader on InkSpace.',
+      });
+
+      const fullUser = {
+        ...created,
+        authProvider: 'google',
+        googleId: googleUser.sub || googleUser.googleId,
+      };
+
+      setUser(fullUser);
+      storageService.set(storageService.KEYS.AUTH_USER, fullUser);
+      toast.success(`Welcome to InkSpace, ${fullUser.name}!`);
+      return fullUser;
+    } catch {
+      // Offline / standalone frontend fallback
+      const fallbackUser = {
+        id: `user-google-${Date.now()}`,
+        name,
+        email: emailTrimmed,
+        role,
+        bio: googleUser.bio || 'New reader on InkSpace.',
+        avatarUrl,
+        socialLinks: {},
+        status: 'active',
+        authProvider: 'google',
+        googleId: googleUser.sub || googleUser.googleId,
+        createdAt: new Date().toISOString(),
+      };
+
+      const currentStored = storageService.get(storageService.KEYS.USERS) || [];
+      storageService.set(storageService.KEYS.USERS, [...currentStored, fallbackUser]);
+      setUser(fallbackUser);
+      storageService.set(storageService.KEYS.AUTH_USER, fallbackUser);
+      toast.success(`Welcome to InkSpace, ${fallbackUser.name}!`);
+      return fallbackUser;
+    }
+  };
+
+  /**
+   * Authenticates using a raw JWT ID token returned by Google Identity Services.
+   */
+  const loginWithGoogleCredential = async (credential, targetRole) => {
+    const payload = decodeGoogleCredential(credential);
+    if (!payload || !payload.email) {
+      throw new Error('Unable to parse Google authentication token.');
+    }
+    return await loginWithGoogle({
+      name: payload.name || payload.given_name || payload.email.split('@')[0],
+      email: payload.email,
+      avatarUrl: payload.picture,
+      googleId: payload.sub,
+      role: targetRole || 'reader',
+    });
   };
 
   const logout = () => {
     setUser(null);
     localStorage.removeItem(storageService.KEYS.AUTH_USER);
+    if (window.google?.accounts?.id?.disableAutoSelect) {
+      try {
+        window.google.accounts.id.disableAutoSelect();
+      } catch {
+        // ignore
+      }
+    }
     toast.success('Successfully logged out.');
   };
 
   const switchDemoRole = async (targetRole) => {
-    const users = await userService.getAllUsers();
+    const users = await getUsersList();
     let demoUser;
 
     if (targetRole === 'admin') {
@@ -105,6 +236,8 @@ export function AuthProvider({ children }) {
     isAuthor: user?.role === 'author' || user?.role === 'admin',
     login,
     register,
+    loginWithGoogle,
+    loginWithGoogleCredential,
     logout,
     switchDemoRole,
     updateProfile,

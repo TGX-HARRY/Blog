@@ -3,6 +3,7 @@ import { Link, useNavigate } from 'react-router-dom';
 import { useAuth } from '../../contexts/AuthContext';
 import { useDocumentTitle } from '../../hooks/useDocumentTitle';
 import { isValidEmail, getPasswordStrength } from '../../utils/validation';
+import GoogleSignInButton from '../../components/auth/GoogleSignInButton';
 import {
   User,
   Mail,
@@ -124,6 +125,26 @@ export default function RegisterPage() {
               {error}
             </div>
           )}
+
+          {/* Google Sign-in */}
+          <div className="mb-5">
+            <GoogleSignInButton
+              text="signup_with"
+              role={role}
+              onSuccess={() => navigate(role === 'author' ? '/dashboard' : '/')}
+            />
+          </div>
+
+          <div className="relative mb-5">
+            <div className="absolute inset-0 flex items-center">
+              <div className="w-full border-t border-[#272A35]" />
+            </div>
+            <div className="relative flex justify-center text-[10px] uppercase tracking-wider">
+              <span className="bg-[#11141B] px-3 text-[#71717A] font-mono">
+                Or register with email
+              </span>
+            </div>
+          </div>
 
           <form onSubmit={handleSubmit} className="space-y-4">
             <div>

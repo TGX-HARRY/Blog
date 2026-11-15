@@ -158,9 +158,16 @@ export default function Navbar({ onOpenSearch }) {
                     <p className="text-[11px] text-[#71717A] truncate">
                       {user.email}
                     </p>
-                    <span className="inline-block mt-1.5 uppercase text-[9px] font-mono font-bold px-2 py-0.5 rounded bg-[#A78BFA]/10 text-[#A78BFA] border border-[#A78BFA]/30">
-                      Role: {user.role}
-                    </span>
+                    <div className="flex items-center gap-1.5 mt-1.5 flex-wrap">
+                      <span className="uppercase text-[9px] font-mono font-bold px-2 py-0.5 rounded bg-[#A78BFA]/10 text-[#A78BFA] border border-[#A78BFA]/30">
+                        Role: {user.role}
+                      </span>
+                      {user.authProvider === 'google' && (
+                        <span className="text-[9px] font-mono font-semibold px-1.5 py-0.5 rounded bg-[#4285F4]/15 text-[#60A5FA] border border-[#4285F4]/30">
+                          Google Auth
+                        </span>
+                      )}
+                    </div>
                   </div>
 
                   {isAuthor && (

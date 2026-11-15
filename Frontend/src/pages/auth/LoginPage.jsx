@@ -3,13 +3,13 @@ import { Link, useNavigate, useLocation } from 'react-router-dom';
 import { useAuth } from '../../contexts/AuthContext';
 import { useDocumentTitle } from '../../hooks/useDocumentTitle';
 import { isValidEmail } from '../../utils/validation';
+import GoogleSignInButton from '../../components/auth/GoogleSignInButton';
 import {
   Mail,
   Lock,
   Eye,
   EyeOff,
   ArrowRight,
-  ShieldAlert,
   UserCheck,
   ShieldCheck,
   BookOpen,
@@ -121,6 +121,25 @@ export default function LoginPage() {
             </div>
           )}
 
+          {/* Sign In With Google */}
+          <div className="mb-5">
+            <GoogleSignInButton
+              text="signin_with"
+              onSuccess={() => navigate(from, { replace: true })}
+            />
+          </div>
+
+          <div className="relative mb-5">
+            <div className="absolute inset-0 flex items-center">
+              <div className="w-full border-t border-[#272A35]" />
+            </div>
+            <div className="relative flex justify-center text-[10px] uppercase tracking-wider">
+              <span className="bg-[#11141B] px-3 text-[#71717A] font-mono">
+                Or continue with email
+              </span>
+            </div>
+          </div>
+
           <form onSubmit={handleSubmit} className="space-y-4">
             <div>
               <label className="block text-xs font-semibold text-[#A1A1AA] mb-1.5">
@@ -178,6 +197,40 @@ export default function LoginPage() {
               <ArrowRight className="w-3.5 h-3.5" />
             </button>
           </form>
+
+          {/* 1-Click Instant Demo Logins */}
+          <div className="mt-5 pt-5 border-t border-[#272A35]/60">
+            <div className="flex items-center gap-1.5 text-[10px] font-mono uppercase font-bold text-[#71717A] mb-2.5 tracking-wider">
+              <Sparkles className="w-3 h-3 text-[#A78BFA]" />
+              <span>Instant 1-Click Demo Personas:</span>
+            </div>
+            <div className="grid grid-cols-3 gap-2">
+              <button
+                type="button"
+                onClick={() => handleDemoLogin('reader')}
+                className="py-2 px-2.5 rounded-xl border border-[#272A35] bg-[#0D0F14] hover:bg-[#171B24] text-[11px] font-medium text-[#A1A1AA] hover:text-[#F5F5F7] transition-colors flex items-center justify-center gap-1.5"
+              >
+                <BookOpen className="w-3 h-3 text-[#A78BFA]" />
+                <span>Reader</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => handleDemoLogin('author')}
+                className="py-2 px-2.5 rounded-xl border border-[#272A35] bg-[#0D0F14] hover:bg-[#171B24] text-[11px] font-medium text-[#A1A1AA] hover:text-[#F5F5F7] transition-colors flex items-center justify-center gap-1.5"
+              >
+                <UserCheck className="w-3 h-3 text-[#67E8F9]" />
+                <span>Author</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => handleDemoLogin('admin')}
+                className="py-2 px-2.5 rounded-xl border border-[#272A35] bg-[#0D0F14] hover:bg-[#171B24] text-[11px] font-medium text-[#A1A1AA] hover:text-[#F5F5F7] transition-colors flex items-center justify-center gap-1.5"
+              >
+                <ShieldCheck className="w-3 h-3 text-[#C084FC]" />
+                <span>Admin</span>
+              </button>
+            </div>
+          </div>
 
           <p className="mt-6 text-center text-xs text-[#71717A]">
             Don't have an account yet?{' '}
