@@ -16,6 +16,7 @@ const userRoutes = require('./routes/userRoutes');
 const adminRoutes = require('./routes/adminRoutes');
 const uploadRoutes = require('./routes/uploadRoutes');
 const healthRoutes = require('./routes/healthRoutes');
+const cookieParser = require('cookie-parser');
 
 // ── Express app setup ───────────────────────────────────────────────
 const app = express();
@@ -23,6 +24,7 @@ const app = express();
 // Middleware stack
 app.use(cors({ origin: config.CORS_ORIGIN }));
 app.use(express.json());
+app.use(cookieParser())
 app.use(morgan('dev'));
 
 // ── Mount routes ────────────────────────────────────────────────────
