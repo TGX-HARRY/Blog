@@ -17,6 +17,8 @@ dotenv.config({
 });
 
 const config = require('./config');
+const {connectDatabase} = require("./config/database");
+connectDatabase();
 const { errorHandler } = require('./middleware/error.middleware');
 
 // ── Import route modules ────────────────────────────────────────────
@@ -26,6 +28,7 @@ const userRoutes = require('./routes/userRoutes');
 const adminRoutes = require('./routes/adminRoutes');
 const uploadRoutes = require('./routes/uploadRoutes');
 const healthRoutes = require('./routes/healthRoutes');
+const authRoutes = require("./routes/auth.routes");
 const cookieParser = require('cookie-parser');
 
 // ── Express app setup ───────────────────────────────────────────────
@@ -43,6 +46,7 @@ app.use('/api/comments', commentRoutes);
 app.use('/api/users', userRoutes);
 app.use('/api/admin', adminRoutes);
 app.use('/api/uploads', uploadRoutes);
+app.use('/api/auth', authRoutes);
 app.use('/api', healthRoutes);
 
 // ── Global error handler (must be registered LAST) ──────────────────

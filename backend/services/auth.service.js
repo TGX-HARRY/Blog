@@ -13,6 +13,7 @@ const DUMMY_PASSWORD_HASH =
 const sanitizeUser = (userDoc) => {
   const userObj = userDoc.toJSON();
   delete userObj.password_hash;
+  delete userObj.isEmailVerified;
   return userObj;
 };
 
@@ -108,7 +109,7 @@ const register = async (username, email, password, confirmPassword) => {
     password_hash: password_hash,
   });
 
-  if (!response) {
+  if (!createdUser) {
     throw new ApiError(500, "Account creation failed!");
   }
 
