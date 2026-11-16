@@ -5,9 +5,19 @@
 const express = require('express');
 const cors = require('cors');
 const morgan = require('morgan');
+const path = require("path");
+const dotenv = require("dotenv");
+
+// Default to "development" if NODE_ENV isn't explicitly set
+const env = process.env.NODE_ENV || "development";
+
+// Load .env.development or .env.production (quietly ignored on Render where no file exists)
+dotenv.config({
+  path: path.resolve(__dirname, `.env.${env}`),
+});
 
 const config = require('./config');
-const errorHandler = require('./middleware/errorHandler');
+const { errorHandler } = require('./middleware/error.middleware');
 
 // ── Import route modules ────────────────────────────────────────────
 const postRoutes = require('./routes/postRoutes');
