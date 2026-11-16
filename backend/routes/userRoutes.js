@@ -9,7 +9,6 @@ const userController = require('../controllers/user.controller');
 
 router.get('/', userController.listAll);
 router.get('/:id', userController.getById);
-router.post('/', userController.create);
 router.put('/:id', userController.update);
 
 // --- Admin-level actions ---
