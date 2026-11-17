@@ -2,6 +2,31 @@ import React, { useEffect, useState } from 'react';
 import { X, RefreshCw, Loader2, Upload } from 'lucide-react';
 import toast from 'react-hot-toast';
 
+// -------------------------------------------------------------
+// inside AvatarSelectionModal (keep the import block unchanged)
+// -------------------------------------------------------------
+const fetchAvatars = async () => {
+  if (!apiBase) {
+    toast.error('Avatar API URL not configured.');
+    return;
+  }
+
+  setLoading(true);
+  try {
+    // RoboHash needs a seed plus optional query params.
+    //  • size=300x300 gives a reasonably‑sized square avatar
+    //  • set=set1 picks the “set 1” style (you can change to set2 / set3)
+    const query = '?set=set1';
+    const newAvatars = Array.from({ length: 6 }, () => `${apiBase}${randomSeed()}${query}`);
+    setAvatars(newAvatars);
+  } catch (e) {
+    console.error(e);
+    toast.error('Failed to load avatars.');
+  } finally {
+    setLoading(false);
+  }
+};
+
 /**
  * AvatarSelectionModal – shows a grid of avatar images fetched from an Avatar API.
  *

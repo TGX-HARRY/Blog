@@ -49,3 +49,11 @@ export const userService = {
     return data;
   },
 };
+
+// -------------------------------------------------------------
+// Avatar‑only update (uses the new backend route)
+// -------------------------------------------------------------
+export const updateAvatar = async (userId, avatarUrl) => {
+  const { data } = await apiClient.put(`/users/${userId}/avatar`, { avatarUrl });
+  return data;
+};
