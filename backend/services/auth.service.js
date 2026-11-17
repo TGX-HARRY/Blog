@@ -17,6 +17,19 @@ const sanitizeUser = (userDoc) => {
   return userObj;
 };
 
+const validatePassword = (errors, password) => {
+  const hasValidPasswordType =
+    typeof password === "string" && password.trim().length > 0;
+  if (!hasValidPasswordType) {
+    errors.push({ field: "password", message: "Password is required!" });
+  } else if (password.length < 6 || password.length > 72) {
+    errors.push({
+      field: "password",
+      message: "Password must be between 6 and 72 characters long!",
+    });
+  }
+}
+
 const register = async (username, email, password, confirmPassword) => {
   const errors = [];
 
@@ -56,16 +69,7 @@ const register = async (username, email, password, confirmPassword) => {
   }
 
   // 3. Password rules (Presence -> Length)
-  const hasValidPasswordType =
-    typeof password === "string" && password.trim().length > 0;
-  if (!hasValidPasswordType) {
-    errors.push({ field: "password", message: "Password is required!" });
-  } else if (password.length < 6 || password.length > 72) {
-    errors.push({
-      field: "password",
-      message: "Password must be between 6 and 72 characters long!",
-    });
-  }
+  validatePassword(password);
 
   // 4. Confirm Password rules (Presence -> Cross-field match)
   if (
@@ -180,4 +184,74 @@ const login = async (identifier, password) => {
   return sanitizeUser(user);
 };
 
-module.exports = { login, register };
+const changePassword = async (
+  userId,
+  oldPassword,
+  newPassword,
+  confirmPassword,
+) => {
+  const errors = [];
+
+  // 1. Presence check for oldPassword (avoid applying new length rules to legacy passwords)
+  if (typeof oldPassword !== "string" || oldPassword.trim().length === 0) {
+    errors.push({
+      field: "oldPassword",
+      message: "Current password is required!",
+    });
+  }
+
+  // 2. Full presence + length validation for newPassword and confirmPassword
+  validatePassword(errors, newPassword, "newPassword");
+  validatePassword(errors, confirmPassword, "confirmPassword");
+
+  if (errors.length > 0) {
+    throw new ApiError(400, "Validation failed!", {
+      code: "VALIDATION_ERROR",
+      errors,
+    });
+  }
+
+  // 3. Cross-field checks
+  if (newPassword !== confirmPassword) {
+    errors.push({
+      field: "confirmPassword",
+      message: "New password and confirm password do not match!",
+    });
+  }
+
+  if (oldPassword === newPassword) {
+    errors.push({
+      field: "newPassword",
+      message: "Old and new passwords must be different!",
+    });
+  }
+
+  if (errors.length > 0) {
+    throw new ApiError(400, "Validation failed!", {
+      code: "VALIDATION_ERROR",
+      errors,
+    });
+  }
+
+  // 4. Fetch user with password_hash
+  const user = await User.findById(userId).select("+password_hash");
+  if (!user) {
+    throw new ApiError(404, "User not found!");
+  }
+
+  // 5. Verify current password
+  const isOldPasswordValid = await bcrypt.compare(
+    oldPassword,
+    user.password_hash,
+  );
+  if (!isOldPasswordValid) {
+    throw new ApiError(401, "Current password is incorrect!");
+  }
+
+  // 6. Hash and save new password
+  user.password_hash = await bcrypt.hash(newPassword, 10);
+  // Optional: user.refreshToken = null; // forces re-login on other sessions
+  await user.save();
+};
+
+module.exports = { login, register, changePassword };
