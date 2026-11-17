@@ -2,6 +2,7 @@
 // Handles HTTP request/response for User routes.
 
 const userService = require('../services/userService');
+const { asyncHandler } = require('../utils/AsyncHandler');
 
 // GET /api/users
 exports.listAll = (_req, res, next) => {
@@ -72,3 +73,21 @@ exports.updateStatus = (req, res, next) => {
     next(err);
   }
 };
+
+
+// -------------------------------------------------------------
+// Update only avatarUrl
+// -------------------------------------------------------------
+exports.updateAvatar = asyncHandler(async (req, res) => {
+  const { avatarUrl } = req.body;
+  const userId = req.user.id;
+
+
+  const updatedUser = await userService.updateAvatar(userId, avatarUrl);
+
+  res.status(200).json({
+    success: true,
+    message: "Avatar updated successfully",
+    user: updatedUser,
+  });
+});

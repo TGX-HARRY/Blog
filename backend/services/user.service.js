@@ -37,4 +37,27 @@ const updateProfile = async (userId, updatedData) => {
     return newData;
 };
 
-module.exports = { updateProfile };
+const updateAvatar = async (userId, avatarUrl) => {
+  if (!avatarUrl) {
+    throw new ApiError(400, 'avatarUrl is required');
+  }
+
+    const updatedUser = await User.findByIdAndUpdate(
+        userId,
+        { avatarUrl },
+        { 
+            new: true,
+            runValidators: true,
+            lean: true,
+            returnDocument: 'after'
+        }
+    ).select("-password_hash -__v");
+
+    if (!updatedUser) {
+        throw new ApiError(404, 'user not found');
+    }
+
+    return updatedUser;
+}
+
+module.exports = { updateProfile, updateAvatar };

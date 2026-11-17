@@ -11,6 +11,11 @@ router.get('/', userController.listAll);
 router.get('/:id', userController.getById);
 router.put('/:id', userController.update);
 
+// -------------------------------------------------------------
+// Avatar endpoint – only updates the avatarUrl field
+// -------------------------------------------------------------
+router.put('/:id/avatar', userController.updateAvatar);
+
 // --- Admin-level actions ---
 
 router.patch('/:id/role', userController.updateRole);
