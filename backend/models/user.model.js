@@ -71,4 +71,12 @@ const UserSchema = new mongoose.Schema({
     timestamps: true
 });
 
+UserSchema.index(
+  { createdAt: 1 },
+  {
+    expireAfterSeconds: 86400, 
+    partialFilterExpression: { isEmailVerified: false },
+  },
+);
+
 module.exports = mongoose.model("User", UserSchema);
