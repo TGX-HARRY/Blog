@@ -1,4 +1,5 @@
-import React, { useState, useEffect } from 'react';
+import React, { useEffect, useState } from 'react';
+import AvatarSelectionModal from '../../components/profile/AvatarSelectionModal';
 import { useAuth } from '../../contexts/AuthContext';
 import { useDocumentTitle } from '../../hooks/useDocumentTitle';
 import {
@@ -26,6 +27,7 @@ export default function AuthorSettingsPage() {
   const [linkedin, setLinkedin] = useState(user?.socialLinks?.linkedin || '');
   const [website, setWebsite] = useState(user?.socialLinks?.website || '');
   const [saving, setSaving] = useState(false);
+  const [showAvatarModal, setShowAvatarModal] = useState(false);
 
   useEffect(() => {
     if (user) {
@@ -54,7 +56,6 @@ export default function AuthorSettingsPage() {
       toast.error('Name cannot be empty');
       return;
     }
-
     setSaving(true);
     try {
       await updateProfile({
@@ -69,7 +70,7 @@ export default function AuthorSettingsPage() {
         },
       });
     } catch {
-      // Error toast already handled by updateProfile in AuthContext
+      // error toast handled in updateProfile
     } finally {
       setSaving(false);
     }
@@ -107,28 +108,22 @@ export default function AuthorSettingsPage() {
           </div>
 
           <div className="space-y-2 flex-1 text-center sm:text-left">
-            <h3 className="text-sm font-bold text-ink-900 dark:text-white">
-              Profile Photo
-            </h3>
-            <p className="text-xs text-ink-400">
-              Upload an image from your device or paste an avatar URL.
-            </p>
-            <input
-              type="text"
-              value={avatarUrl}
-              onChange={(e) => setAvatarUrl(e.target.value)}
-              placeholder="https://..."
-              className="w-full text-xs p-2 rounded-xl border border-ink-200 dark:border-ink-700 bg-ink-50 dark:bg-ink-800 text-ink-900 dark:text-white focus:outline-none"
-            />
+            <h3 className="text-sm font-bold text-ink-900 dark:text-white">Profile Photo</h3>
+            <p className="text-xs text-ink-400">Click the image to upload a local file or choose from a preset collection.</p>
+            <button
+              type="button"
+              onClick={() => setShowAvatarModal(true)}
+              className="px-3 py-1.5 text-xs bg-brand-600 text-white rounded-xl hover:bg-brand-500"
+            >
+              Choose from collection
+            </button>
           </div>
         </div>
 
         {/* Basic Info */}
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
           <div>
-            <label className="block text-xs font-semibold text-ink-700 dark:text-ink-300 mb-1.5">
-              Full Name
-            </label>
+            <label className="block text-xs font-semibold text-ink-700 dark:text-ink-300 mb-1.5">Full Name</label>
             <div className="relative">
               <User className="w-4 h-4 text-ink-400 absolute left-3 top-1/2 -translate-y-1/2" />
               <input
@@ -141,9 +136,7 @@ export default function AuthorSettingsPage() {
           </div>
 
           <div>
-            <label className="block text-xs font-semibold text-ink-700 dark:text-ink-300 mb-1.5">
-              Account Email (Read-only)
-            </label>
+            <label className="block text-xs font-semibold text-ink-700 dark:text-ink-300 mb-1.5">Account Email (Read-only)</label>
             <div className="relative">
               <Mail className="w-4 h-4 text-ink-400 absolute left-3 top-1/2 -translate-y-1/2" />
               <input
@@ -172,15 +165,11 @@ export default function AuthorSettingsPage() {
 
         {/* Social Links */}
         <div className="pt-2 border-t border-ink-100 dark:border-ink-800 space-y-4">
-          <h3 className="text-xs font-bold uppercase tracking-wider text-ink-400 font-mono">
-            Social & External Links
-          </h3>
+          <h3 className="text-xs font-bold uppercase tracking-wider text-ink-400 font-mono">Social & External Links</h3>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-xs">
             <div>
-              <label className="block font-semibold text-ink-700 dark:text-ink-300 mb-1">
-                Twitter / X Profile
-              </label>
+              <label className="block font-semibold text-ink-700 dark:text-ink-300 mb-1">Twitter / X Profile</label>
               <div className="relative">
                 <Twitter className="w-4 h-4 text-ink-400 absolute left-3 top-1/2 -translate-y-1/2" />
                 <input
@@ -194,9 +183,7 @@ export default function AuthorSettingsPage() {
             </div>
 
             <div>
-              <label className="block font-semibold text-ink-700 dark:text-ink-300 mb-1">
-                GitHub Profile
-              </label>
+              <label className="block font-semibold text-ink-700 dark:text-ink-300 mb-1">GitHub Profile</label>
               <div className="relative">
                 <Github className="w-4 h-4 text-ink-400 absolute left-3 top-1/2 -translate-y-1/2" />
                 <input
@@ -210,9 +197,7 @@ export default function AuthorSettingsPage() {
             </div>
 
             <div>
-              <label className="block font-semibold text-ink-700 dark:text-ink-300 mb-1">
-                LinkedIn Profile
-              </label>
+              <label className="block font-semibold text-ink-700 dark:text-ink-300 mb-1">LinkedIn Profile</label>
               <div className="relative">
                 <Linkedin className="w-4 h-4 text-ink-400 absolute left-3 top-1/2 -translate-y-1/2" />
                 <input
@@ -226,9 +211,7 @@ export default function AuthorSettingsPage() {
             </div>
 
             <div>
-              <label className="block font-semibold text-ink-700 dark:text-ink-300 mb-1">
-                Personal Website / Blog
-              </label>
+              <label className="block font-semibold text-ink-700 dark:text-ink-300 mb-1">Personal Website / Blog</label>
               <div className="relative">
                 <Globe className="w-4 h-4 text-ink-400 absolute left-3 top-1/2 -translate-y-1/2" />
                 <input
@@ -255,6 +238,14 @@ export default function AuthorSettingsPage() {
           </button>
         </div>
       </form>
+
+      {/* Avatar Selection Modal */}
+      <AvatarSelectionModal
+        isOpen={showAvatarModal}
+        onClose={() => setShowAvatarModal(false)}
+        currentAvatar={avatarUrl}
+        onSelect={(url) => setAvatarUrl(url)}
+      />
     </div>
   );
 }

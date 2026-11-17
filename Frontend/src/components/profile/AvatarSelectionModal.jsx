@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { X, RefreshCw, Loader2 } from 'lucide-react';
+import { X, RefreshCw, Loader2, Upload } from 'lucide-react';
 import toast from 'react-hot-toast';
 
 /**
@@ -44,6 +44,17 @@ export default function AvatarSelectionModal({
     }
   };
 
+  const handleLocalFile = (e) => {
+    const file = e.target.files?.[0];
+    if (file) {
+      const url = URL.createObjectURL(file);
+      // Add to the top of the avatar list so it appears in the grid
+      setAvatars((prev) => [url, ...prev]);
+      setSelected(url);
+      onSelect(url);
+    }
+  };
+
   useEffect(() => {
     if (isOpen) {
       fetchAvatars();
@@ -76,8 +87,24 @@ export default function AvatarSelectionModal({
             <RefreshCw className={`w-4 h-4 ${loading ? 'animate-spin' : ''}`} />
             Refresh
           </button>
+          <button
+            type="button"
+            onClick={() => document.getElementById('avatar-upload-input').click()}
+            className="flex items-center gap-1 text-sm text-brand-600 hover:text-brand-800"
+          >
+            <Upload className="w-4 h-4" />
+            Upload Image
+          </button>
           {loading && <Loader2 className="w-5 h-5 animate-spin text-brand-600" />}
         </div>
+        {/* Hidden file input for local uploads */}
+        <input
+          id="avatar-upload-input"
+          type="file"
+          accept="image/*"
+          onChange={handleLocalFile}
+          className="hidden"
+        />
         <div className="grid grid-cols-3 gap-4">
           {avatars.map((url) => (
             <button
@@ -105,3 +132,4 @@ export default function AvatarSelectionModal({
     </div>
   );
 }
+
