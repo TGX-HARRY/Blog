@@ -4,6 +4,7 @@ const fs = require('fs');
 const path = require('path');
 const slugify = require('../utils/slugify');
 
+
 const DATA_FILE = path.resolve(__dirname, '..', 'data', 'posts.json');
 const SEED_FILE = path.resolve(__dirname, '..', 'data', 'seedPosts.js');
 
