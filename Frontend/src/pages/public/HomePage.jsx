@@ -403,7 +403,7 @@ export default function HomePage() {
             Ready to share your engineering craft?
           </h3>
           <p className="text-xs sm:text-sm text-[#A1A1AA] leading-relaxed">
-            Switch to the Author or Admin demo role in the top banner and experience our distraction-free Markdown writing studio today.
+            Create an author profile or sign in today and experience our distraction-free Markdown writing studio.
           </p>
           <div className="pt-2 flex flex-wrap items-center justify-center gap-3">
             <Link
