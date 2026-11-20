@@ -5,7 +5,7 @@ import { useDocumentTitle } from '../../hooks/useDocumentTitle';
 import { isValidEmail, getPasswordStrength } from '../../utils/validation';
 import GoogleSignInButton from '../../components/auth/GoogleSignInButton';
 import {
-  User,
+  AtSign,
   Mail,
   Lock,
   Eye,
@@ -13,7 +13,6 @@ import {
   ArrowRight,
   BookOpen,
   PenSquare,
-  Sparkles,
 } from 'lucide-react';
 
 export default function RegisterPage() {
@@ -21,11 +20,13 @@ export default function RegisterPage() {
   const { register } = useAuth();
   const navigate = useNavigate();
 
-  const [name, setName] = useState('');
+  const [username, setUsername] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+  const [confirmPassword, setConfirmPassword] = useState('');
   const [role, setRole] = useState('reader');
   const [showPassword, setShowPassword] = useState(false);
+  const [showConfirmPassword, setShowConfirmPassword] = useState(false);
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
 
@@ -35,8 +36,14 @@ export default function RegisterPage() {
     e.preventDefault();
     setError('');
 
-    if (!name || name.trim().length < 2) {
-      setError('Please provide your full name');
+    const cleanUsername = username.trim().toLowerCase();
+    if (!cleanUsername) {
+      setError('Username is required');
+      return;
+    }
+
+    if (cleanUsername.length < 3 || cleanUsername.length > 30 || !/^[a-z0-9_]+$/.test(cleanUsername)) {
+      setError('Username must be 3–30 characters using letters, numbers, and underscores only');
       return;
     }
 
@@ -45,22 +52,33 @@ export default function RegisterPage() {
       return;
     }
 
-    if (!password || password.length < 6) {
-      setError('Password should be at least 6 characters');
+    if (!password || password.length < 6 || password.length > 72) {
+      setError('Password must be between 6 and 72 characters long');
+      return;
+    }
+
+    if (!confirmPassword) {
+      setError('Confirm password is required');
+      return;
+    }
+
+    if (password !== confirmPassword) {
+      setError('Password and confirm password do not match');
       return;
     }
 
     setLoading(true);
     try {
       await register({
-        name,
+        username: cleanUsername,
         email,
         password,
+        confirmPassword,
         role,
       });
       navigate(role === 'author' ? '/dashboard' : '/');
     } catch (err) {
-      setError(err.response?.data?.message || err.message);
+      setError(err.message || err.response?.data?.message || 'Registration failed');
     } finally {
       setLoading(false);
     }
@@ -125,18 +143,20 @@ export default function RegisterPage() {
             </div>
           )}
 
-          {/* Google Sign-in */}
+          {/* Quick Sign up with Google */}
           <div className="mb-5">
             <GoogleSignInButton
               text="signup_with"
               role={role}
-              onSuccess={(userRole) => navigate(userRole === 'author' ? '/dashboard' : '/')}
+              onSuccess={(userRole) => {
+                navigate(userRole === 'author' ? '/dashboard' : '/');
+              }}
             />
           </div>
 
-          <div className="relative mb-5">
+          <div className="relative my-4">
             <div className="absolute inset-0 flex items-center">
-              <div className="w-full border-t border-[#272A35]" />
+              <div className="w-full border-t border-[#272A35]"></div>
             </div>
             <div className="relative flex justify-center text-[10px] uppercase tracking-wider">
               <span className="bg-[#11141B] px-3 text-[#71717A] font-mono">
@@ -148,18 +168,20 @@ export default function RegisterPage() {
           <form onSubmit={handleSubmit} className="space-y-4">
             <div>
               <label className="block text-xs font-semibold text-[#A1A1AA] mb-1.5">
-                Full Name
+                Username
               </label>
               <div className="relative">
-                <User className="w-4 h-4 text-[#71717A] absolute left-3.5 top-1/2 -translate-y-1/2" />
+                <AtSign className="w-4 h-4 text-[#71717A] absolute left-3.5 top-1/2 -translate-y-1/2" />
                 <input
                   type="text"
-                  value={name}
-                  onChange={(e) => setName(e.target.value)}
-                  placeholder="e.g. Linus Torvalds"
+                  value={username}
+                  onChange={(e) => setUsername(e.target.value.toLowerCase().replace(/[^a-z0-9_]/g, ''))}
+                  placeholder="e.g. linus_torvalds"
+                  maxLength={30}
                   className="w-full pl-10 pr-4 py-2.5 text-xs rounded-xl border border-[#272A35] bg-[#0D0F14] text-[#F5F5F7] placeholder-[#71717A] focus:outline-none focus:ring-2 focus:ring-[#A78BFA]"
                 />
               </div>
+              <p className="mt-1 text-[10px] text-[#71717A] font-mono">3–30 lowercase letters, numbers, or underscores</p>
             </div>
 
             <div>
@@ -188,7 +210,7 @@ export default function RegisterPage() {
                   type={showPassword ? 'text' : 'password'}
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
-                  placeholder="Create a strong password"
+                  placeholder="Create a strong password (min. 6 characters)"
                   className="w-full pl-10 pr-10 py-2.5 text-xs rounded-xl border border-[#272A35] bg-[#0D0F14] text-[#F5F5F7] placeholder-[#71717A] focus:outline-none focus:ring-2 focus:ring-[#A78BFA]"
                 />
                 <button
@@ -217,6 +239,29 @@ export default function RegisterPage() {
                   </div>
                 </div>
               )}
+            </div>
+
+            <div>
+              <label className="block text-xs font-semibold text-[#A1A1AA] mb-1.5">
+                Confirm Password
+              </label>
+              <div className="relative">
+                <Lock className="w-4 h-4 text-[#71717A] absolute left-3.5 top-1/2 -translate-y-1/2" />
+                <input
+                  type={showConfirmPassword ? 'text' : 'password'}
+                  value={confirmPassword}
+                  onChange={(e) => setConfirmPassword(e.target.value)}
+                  placeholder="Re-enter your password"
+                  className="w-full pl-10 pr-10 py-2.5 text-xs rounded-xl border border-[#272A35] bg-[#0D0F14] text-[#F5F5F7] placeholder-[#71717A] focus:outline-none focus:ring-2 focus:ring-[#A78BFA]"
+                />
+                <button
+                  type="button"
+                  onClick={() => setShowConfirmPassword(!showConfirmPassword)}
+                  className="p-1 text-[#71717A] hover:text-[#F5F5F7] absolute right-3 top-1/2 -translate-y-1/2"
+                >
+                  {showConfirmPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                </button>
+              </div>
             </div>
 
             {/* Account Role Selector */}
