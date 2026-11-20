@@ -8,6 +8,8 @@ const config = {
 
   // Pagination defaults
   POSTS_PER_PAGE: 6,
+  COMMENTS_PER_PAGE: 10,
+  MAX_COMMENTS_PER_PAGE: 50,
   RELATED_POSTS_LIMIT: 3,
 
   // Site metadata (served by /api/admin/settings)

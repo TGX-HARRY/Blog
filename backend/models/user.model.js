@@ -23,10 +23,14 @@ const UserSchema = new mongoose.Schema({
         required: true,
         select: false
     },
+    passwordChangedAt: {
+        type: Date,
+        select: false
+    },
     role: {
         type: String,
         enum: ["ADMIN", "AUTHOR", "READER"],
-        default: "AUTHOR", 
+        default: "AUTHOR",
         uppercase: true,
         required: true,
         trim: true
