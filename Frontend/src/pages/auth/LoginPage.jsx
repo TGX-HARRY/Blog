@@ -10,15 +10,11 @@ import {
   Eye,
   EyeOff,
   ArrowRight,
-  UserCheck,
-  ShieldCheck,
-  BookOpen,
-  Sparkles,
 } from 'lucide-react';
 
 export default function LoginPage() {
   useDocumentTitle('Sign In — InkSpace Dark Edition');
-  const { login, switchDemoRole } = useAuth();
+  const { login } = useAuth();
   const navigate = useNavigate();
   const location = useLocation();
 
@@ -55,13 +51,6 @@ export default function LoginPage() {
     }
   };
 
-  const handleDemoLogin = async (role) => {
-    await switchDemoRole(role);
-    if (role === 'admin') navigate('/admin');
-    else if (role === 'author') navigate('/dashboard');
-    else navigate(from, { replace: true });
-  };
-
   return (
     <div className="max-w-4xl mx-auto py-10 sm:py-16">
       <div className="bg-[#11141B] rounded-3xl border border-[#272A35] shadow-dark-elevated overflow-hidden grid grid-cols-1 lg:grid-cols-12">
@@ -92,7 +81,7 @@ export default function LoginPage() {
                 Welcome to the dark editorial study.
               </h2>
               <p className="mt-3 text-xs sm:text-sm text-[#A1A1AA] leading-relaxed">
-                Enter your credentials or choose an instant 1-click demo role below to experience the reader, author studio, or admin console.
+                Enter your credentials or continue with Google to access your bookmarks, comments, and author studio.
               </p>
             </div>
           </div>
@@ -111,15 +100,9 @@ export default function LoginPage() {
               Sign In to Your Account
             </h1>
             <p className="mt-1 text-xs text-[#71717A]">
-              Choose an instant demo persona or enter account credentials.
+              Enter your credentials to continue.
             </p>
           </div>
-
-          {error && (
-            <div className="p-3 mb-4 rounded-xl bg-[#FB7185]/10 border border-[#FB7185]/20 text-[#FB7185] text-xs font-medium">
-              {error}
-            </div>
-          )}
 
           {/* Sign In With Google */}
           <div className="mb-5">
@@ -133,16 +116,20 @@ export default function LoginPage() {
             />
           </div>
 
-          <div className="relative mb-5">
+          <div className="relative my-4 text-center">
             <div className="absolute inset-0 flex items-center">
-              <div className="w-full border-t border-[#272A35]" />
+              <div className="w-full border-t border-[#272A35]"></div>
             </div>
-            <div className="relative flex justify-center text-[10px] uppercase tracking-wider">
-              <span className="bg-[#11141B] px-3 text-[#71717A] font-mono">
-                Or continue with email
-              </span>
-            </div>
+            <span className="relative bg-[#11141B] px-3 text-[10px] font-mono uppercase text-[#71717A] tracking-wider">
+              Or continue with email
+            </span>
           </div>
+
+          {error && (
+            <div className="p-3 mb-4 rounded-xl bg-[#FB7185]/10 border border-[#FB7185]/20 text-[#FB7185] text-xs font-medium">
+              {error}
+            </div>
+          )}
 
           <form onSubmit={handleSubmit} className="space-y-4">
             <div>
@@ -155,7 +142,7 @@ export default function LoginPage() {
                   type="email"
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
-                  placeholder="reader@inkspace.dev"
+                  placeholder="your.email@example.com"
                   className="w-full pl-10 pr-4 py-2.5 text-xs rounded-xl border border-[#272A35] bg-[#0D0F14] text-[#F5F5F7] placeholder-[#71717A] focus:outline-none focus:ring-2 focus:ring-[#A78BFA]"
                 />
               </div>
@@ -201,40 +188,6 @@ export default function LoginPage() {
               <ArrowRight className="w-3.5 h-3.5" />
             </button>
           </form>
-
-          {/* 1-Click Instant Demo Logins */}
-          <div className="mt-5 pt-5 border-t border-[#272A35]/60">
-            <div className="flex items-center gap-1.5 text-[10px] font-mono uppercase font-bold text-[#71717A] mb-2.5 tracking-wider">
-              <Sparkles className="w-3 h-3 text-[#A78BFA]" />
-              <span>Instant 1-Click Demo Personas:</span>
-            </div>
-            <div className="grid grid-cols-3 gap-2">
-              <button
-                type="button"
-                onClick={() => handleDemoLogin('reader')}
-                className="py-2 px-2.5 rounded-xl border border-[#272A35] bg-[#0D0F14] hover:bg-[#171B24] text-[11px] font-medium text-[#A1A1AA] hover:text-[#F5F5F7] transition-colors flex items-center justify-center gap-1.5"
-              >
-                <BookOpen className="w-3 h-3 text-[#A78BFA]" />
-                <span>Reader</span>
-              </button>
-              <button
-                type="button"
-                onClick={() => handleDemoLogin('author')}
-                className="py-2 px-2.5 rounded-xl border border-[#272A35] bg-[#0D0F14] hover:bg-[#171B24] text-[11px] font-medium text-[#A1A1AA] hover:text-[#F5F5F7] transition-colors flex items-center justify-center gap-1.5"
-              >
-                <UserCheck className="w-3 h-3 text-[#67E8F9]" />
-                <span>Author</span>
-              </button>
-              <button
-                type="button"
-                onClick={() => handleDemoLogin('admin')}
-                className="py-2 px-2.5 rounded-xl border border-[#272A35] bg-[#0D0F14] hover:bg-[#171B24] text-[11px] font-medium text-[#A1A1AA] hover:text-[#F5F5F7] transition-colors flex items-center justify-center gap-1.5"
-              >
-                <ShieldCheck className="w-3 h-3 text-[#C084FC]" />
-                <span>Admin</span>
-              </button>
-            </div>
-          </div>
 
           <p className="mt-6 text-center text-xs text-[#71717A]">
             Don't have an account yet?{' '}

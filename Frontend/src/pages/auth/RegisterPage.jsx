@@ -102,10 +102,9 @@ export default function RegisterPage() {
           </div>
 
           <div className="relative z-10 pt-8 border-t border-[#272A35]/60 mt-8">
-            <div className="flex items-center gap-2 text-xs text-[#71717A] font-mono">
-              <Sparkles className="w-3.5 h-3.5 text-[#A78BFA]" />
-              <span>Client-side demo persistence</span>
-            </div>
+            <blockquote className="font-serif italic text-xs text-[#71717A] leading-relaxed">
+              "Words and code, published with clarity, craftsmanship, and purpose."
+            </blockquote>
           </div>
         </div>
 
