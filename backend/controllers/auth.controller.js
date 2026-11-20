@@ -2,7 +2,7 @@ const authService = require("../services/auth.service");
 const { asyncHandler } = require("../utils/AsyncHandler");
 
 const register = asyncHandler(async (req, res) => {
-  const { username, email, password, confirmPassword } = req.body;
+  const { username, email, password, confirmPassword } = req.body ?? {};
 
   const user = await authService.register(
     username,
@@ -19,19 +19,28 @@ const register = asyncHandler(async (req, res) => {
 });
 
 const login = asyncHandler(async (req, res) => {
-  const identifier = req.body.identifier ?? req.body.email ?? req.body.username;
-  const { password } = req.body;
+  const body = req.body ?? {};
+  const identifier = body.identifier ?? body.email ?? body.username;
+  const { password } = body;
 
-  const user = await authService.login(identifier, password);
+  const { user, accessToken } = await authService.login(identifier, password);
 
+  res.cookie("accessToken", accessToken, {
+    httpOnly: true,
+    secure: process.env.NODE_ENV === "production",
+    sameSite: "lax",
+    maxAge: 60 * 60 * 1000,
+    path: "/api",
+  });
   return res.status(200).json({
     success: true,
     data: user,
+    accessToken,
   });
 });
 
 const changePassword = asyncHandler(async (req, res) => {
-  const { oldPassword, newPassword, confirmPassword } = req.body;
+  const { oldPassword, newPassword, confirmPassword } = req.body ?? {};
 
   await authService.changePassword(
     req.user._id,

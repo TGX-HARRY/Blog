@@ -2,6 +2,7 @@ const User = require("../models/user.model");
 const bcrypt = require("bcrypt");
 const validator = require("../utils/validator");
 const ApiError = require("../utils/ApiError");
+const { signAccessToken } = require("../utils/authToken");
 
 const MIN_EMAIL_LENGTH = 6;
 const MAX_EMAIL_LENGTH = 254;
@@ -17,18 +18,19 @@ const sanitizeUser = (userDoc) => {
   return userObj;
 };
 
-const validatePassword = (errors, password) => {
+const validatePassword = (errors, password, field = "password") => {
   const hasValidPasswordType =
     typeof password === "string" && password.trim().length > 0;
   if (!hasValidPasswordType) {
-    errors.push({ field: "password", message: "Password is required!" });
+    errors.push({ field, message: "Password is required!" });
   } else if (password.length < 6 || password.length > 72) {
     errors.push({
-      field: "password",
+      field,
       message: "Password must be between 6 and 72 characters long!",
     });
   }
-}
+  return hasValidPasswordType;
+};
 
 const register = async (username, email, password, confirmPassword) => {
   const errors = [];
@@ -69,7 +71,7 @@ const register = async (username, email, password, confirmPassword) => {
   }
 
   // 3. Password rules (Presence -> Length)
-  validatePassword(password);
+  const hasValidPasswordType = validatePassword(errors, password);
 
   // 4. Confirm Password rules (Presence -> Cross-field match)
   if (
@@ -181,7 +183,11 @@ const login = async (identifier, password) => {
   }
 
   // 6. Strip sensitive fields and return clean user object
-  return sanitizeUser(user);
+  const safeUser = sanitizeUser(user);
+  return {
+    user: safeUser,
+    accessToken: signAccessToken(user._id),
+  };
 };
 
 const changePassword = async (
@@ -250,7 +256,7 @@ const changePassword = async (
 
   // 6. Hash and save new password
   user.password_hash = await bcrypt.hash(newPassword, 10);
-  // Optional: user.refreshToken = null; // forces re-login on other sessions
+  user.passwordChangedAt = new Date();
   await user.save();
 };
 

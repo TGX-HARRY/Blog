@@ -1,6 +1,4 @@
-// server.js – Entry point for the Blog Mock API
-// Follows MVC pattern: Routes → Controllers → Services → Models
-// All data is in-memory; easy to swap with a real database later.
+// server.js – Entry point for the Blog API.
 
 const express = require('express');
 const cors = require('cors');
@@ -18,12 +16,15 @@ dotenv.config({
 
 const config = require('./config');
 const {connectDatabase} = require("./config/database");
-connectDatabase();
-const { errorHandler } = require('./middleware/error.middleware');
+const {
+  errorHandler,
+  notFoundHandler,
+} = require('./middleware/error.middleware');
+const ApiError = require("./utils/ApiError");
 
 // ── Import route modules ────────────────────────────────────────────
-const postRoutes = require('./routes/postRoutes');
-const commentRoutes = require('./routes/commentRoutes');
+const postRoutes = require('./routes/post.routes');
+const commentRoutes = require('./routes/comment.routes');
 const userRoutes = require('./routes/userRoutes');
 const adminRoutes = require('./routes/adminRoutes');
 const uploadRoutes = require('./routes/uploadRoutes');
@@ -34,8 +35,29 @@ const cookieParser = require('cookie-parser');
 // ── Express app setup ───────────────────────────────────────────────
 const app = express();
 
+const allowedOrigins = (process.env.CORS_ORIGIN || "http://localhost:5173")
+  .split(",")
+  .map((origin) => origin.trim());
+
+app.use(
+  cors({
+    origin: (origin, callback) => {
+      // Allow requests with no origin (Postman, curl, mobile apps, server-to-server)
+      if (!origin || allowedOrigins.includes(origin)) {
+        return callback(null, true);
+      }
+      return callback(
+        new ApiError(403, "Origin is not allowed by CORS.", {
+          code: "CORS_ORIGIN_DENIED",
+        }),
+      );
+    },
+    credentials: true, // Required for sending/receiving httpOnly cookies & Authorization headers
+    methods: ["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
+    allowedHeaders: ["Content-Type", "Authorization"],
+  }),
+);
 // Middleware stack
-app.use(cors({ origin: config.CORS_ORIGIN }));
 app.use(express.json());
 app.use(cookieParser())
 app.use(morgan('dev'));
@@ -50,9 +72,22 @@ app.use('/api/auth', authRoutes);
 app.use('/api', healthRoutes);
 
 // ── Global error handler (must be registered LAST) ──────────────────
+app.use(notFoundHandler);
 app.use(errorHandler);
 
-// ── Start server ────────────────────────────────────────────────────
-app.listen(config.PORT, () => {
-  console.log(`API running at http://localhost:${config.PORT}`);
-});
+const startServer = async () => {
+  await connectDatabase();
+  return app.listen(config.PORT, () => {
+    console.log(`API running at http://localhost:${config.PORT}`);
+  });
+};
+
+if (require.main === module) {
+  startServer().catch((error) => {
+    const cause = error.cause || error;
+    console.error("API startup failed.", cause);
+    process.exitCode = 1;
+  });
+}
+
+module.exports = app;
