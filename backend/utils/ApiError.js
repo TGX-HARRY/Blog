@@ -1,22 +1,30 @@
 class ApiError extends Error {
-    constructor(statusCode, message = "Something went wrong", 
-        {code = null, errors = [], data = null, stack = ""} = {}
+    constructor(
+      statusCode,
+      message = "Something went wrong.",
+      { code = null, errors = [], data = null, cause } = {},
     ) {
-        super(message);
-        this.name = this.constructor.name;
-        this.statusCode = statusCode;
-        this.success = false;
-        this.code = code;
-        this.errors = errors;
-        this.data = data;
-        this.isOperationl = true;
+      super(message, { cause });
+      this.name = this.constructor.name;
+      this.statusCode = statusCode;
+      this.success = false;
+      this.code = code;
+      this.errors = errors;
+      this.data = data;
+      this.isOperational = true;
 
-        if (stack) {
-            this.stack = stack;
-        }
-        else {
-            Error.captureStackTrace(this, this.constructor);
-        }
+      Error.captureStackTrace(this, this.constructor);
+    }
+
+    toJSON() {
+      return {
+        success: false,
+        statusCode: this.statusCode,
+        message: this.message,
+        ...(this.code && { code: this.code }),
+        ...(this.errors.length > 0 && { errors: this.errors }),
+        ...(this.data && { data: this.data }),
+      };
     }
 }
 
