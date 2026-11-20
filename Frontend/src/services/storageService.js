@@ -21,7 +21,8 @@ const DEFAULT_SETTINGS = {
 
 export const storageService = {
   /**
-   * Initializes local storage with seed data if not already present
+   * Initializes local storage with initial content if not already present.
+   * Does NOT auto-sign in any demo user; sessions start unauthenticated.
    */
   init() {
     try {
@@ -37,24 +38,20 @@ export const storageService = {
       if (!localStorage.getItem(STORAGE_KEYS.SITE_SETTINGS)) {
         localStorage.setItem(STORAGE_KEYS.SITE_SETTINGS, JSON.stringify(DEFAULT_SETTINGS));
       }
-      // If no auth user is selected, default to the reader demo user for immediate browsing
-      if (!localStorage.getItem(STORAGE_KEYS.AUTH_USER)) {
-        localStorage.setItem(STORAGE_KEYS.AUTH_USER, JSON.stringify(SEED_USERS[4])); // Jordan Miller (reader)
-      }
     } catch (e) {
       console.error('Failed to initialize local storage', e);
     }
   },
 
   /**
-   * Reset all data back to original seed datasets
+   * Reset data back to default datasets and clear any active session
    */
   resetAll() {
     localStorage.setItem(STORAGE_KEYS.USERS, JSON.stringify(SEED_USERS));
     localStorage.setItem(STORAGE_KEYS.POSTS, JSON.stringify(SEED_POSTS));
     localStorage.setItem(STORAGE_KEYS.COMMENTS, JSON.stringify(SEED_COMMENTS));
     localStorage.setItem(STORAGE_KEYS.SITE_SETTINGS, JSON.stringify(DEFAULT_SETTINGS));
-    localStorage.setItem(STORAGE_KEYS.AUTH_USER, JSON.stringify(SEED_USERS[0])); // Reset to admin
+    localStorage.removeItem(STORAGE_KEYS.AUTH_USER);
     window.location.reload();
   },
 

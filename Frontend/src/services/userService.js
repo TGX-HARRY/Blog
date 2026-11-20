@@ -45,7 +45,7 @@ export const userService = {
 
   /** POST /api/users */
   async createUser(userData) {
-    const { data } = await apiClient.post('/users', userData);
+    const { data } = await apiClient.post('/auth/register', userData);
     return data;
   },
 };
