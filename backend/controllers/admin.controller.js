@@ -1,4 +1,4 @@
-const adminService = require("../services/adminService");
+const adminService = require("../services/admin.service");
 const { asyncHandler } = require("../utils/AsyncHandler");
 
 exports.getSettings = asyncHandler(async (_req, res) => {
