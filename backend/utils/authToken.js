@@ -1,4 +1,5 @@
 const jwt = require("jsonwebtoken");
+const crypto = require("crypto");
 const ApiError = require("./ApiError");
 
 const TOKEN_ISSUER = "inkspace-api";
@@ -22,6 +23,7 @@ const signAccessToken = (userId) =>
     audience: TOKEN_AUDIENCE,
     expiresIn: TOKEN_EXPIRY,
     issuer: TOKEN_ISSUER,
+    jwtid: crypto.randomUUID(),
     subject: String(userId),
   });
 

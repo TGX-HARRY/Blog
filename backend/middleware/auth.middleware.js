@@ -1,5 +1,6 @@
 const mongoose = require("mongoose");
 const User = require("../models/user.model");
+const RevokedAccessToken = require("../models/revokedAccessToken.model");
 const ApiError = require("../utils/ApiError");
 const { asyncHandler } = require("../utils/AsyncHandler");
 const { verifyAccessToken } = require("../utils/authToken");
@@ -43,9 +44,15 @@ const authenticateRequest = (required) =>
       !claims ||
       typeof claims !== "object" ||
       typeof claims.sub !== "string" ||
+      typeof claims.jti !== "string" ||
+      typeof claims.exp !== "number" ||
       !mongoose.Types.ObjectId.isValid(claims.sub)
     ) {
       throw new ApiError(401, "Invalid authentication token.");
+    }
+
+    if (await RevokedAccessToken.exists({ jti: claims.jti })) {
+      throw new ApiError(401, "Authentication token has been revoked.");
     }
 
     const user = await User.findById(claims.sub).select(
@@ -67,6 +74,7 @@ const authenticateRequest = (required) =>
       id: user._id.toString(),
       role: user.role,
     };
+    req.auth = { claims };
 
     return next();
   });

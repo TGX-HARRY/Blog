@@ -26,10 +26,10 @@ const ApiError = require("./utils/ApiError");
 // ── Import route modules ────────────────────────────────────────────
 const postRoutes = require('./routes/post.routes');
 const commentRoutes = require('./routes/comment.routes');
-const userRoutes = require('./routes/userRoutes');
-const adminRoutes = require('./routes/adminRoutes');
-const uploadRoutes = require('./routes/uploadRoutes');
-const healthRoutes = require('./routes/healthRoutes');
+const userRoutes = require('./routes/user.routes');
+const adminRoutes = require('./routes/admin.routes');
+const uploadRoutes = require('./routes/upload.routes');
+const healthRoutes = require('./routes/health.routes');
 const authRoutes = require("./routes/auth.routes");
 const statsRoutes = require("./routes/stats.routes");
 const postService = require("./services/post.service");

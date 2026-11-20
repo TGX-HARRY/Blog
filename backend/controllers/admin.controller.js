@@ -1,28 +1,17 @@
-// controllers/admin.controller.js
-// Handles admin-level operations: site settings, dashboard stats, data reset.
+const adminService = require("../services/adminService");
+const { asyncHandler } = require("../utils/AsyncHandler");
 
-const adminService = require('../services/adminService');
+exports.getSettings = asyncHandler(async (_req, res) => {
+  const data = await adminService.getSettings();
+  return res.status(200).json({ success: true, data });
+});
 
-// GET /api/admin/settings
-exports.getSettings = (_req, res) => {
-  const settings = adminService.getSettings();
-  res.json(settings);
-};
+exports.updateSettings = asyncHandler(async (req, res) => {
+  const data = await adminService.updateSettings(req.body);
+  return res.status(200).json({ success: true, data });
+});
 
-// PUT /api/admin/settings
-exports.updateSettings = (req, res) => {
-  const updated = adminService.updateSettings(req.body);
-  res.json(updated);
-};
-
-// GET /api/admin/stats
-exports.getStats = (_req, res) => {
-  const stats = adminService.getDashboardStats();
-  res.json(stats);
-};
-
-// POST /api/admin/reset
-exports.resetData = (_req, res) => {
-  adminService.resetAll();
-  res.json({ message: 'All data reset to seed defaults.' });
-};
+exports.getStats = asyncHandler(async (_req, res) => {
+  const data = await adminService.getDashboardStats();
+  return res.status(200).json({ success: true, data });
+});
