@@ -1,7 +1,6 @@
 import React, { useState } from 'react';
 import { NavLink, Link, Outlet, useNavigate } from 'react-router-dom';
 import { useAuth } from '../contexts/AuthContext';
-import DemoRoleBanner from '../components/common/DemoRoleBanner';
 import {
   LayoutDashboard,
   FileText,
@@ -31,8 +30,6 @@ export default function DashboardLayout() {
 
   return (
     <div className="min-h-screen flex flex-col bg-[#08090C] text-[#F5F5F7] antialiased">
-      {/* <DemoRoleBanner /> */}
-
       {/* Top Mobile/Header Bar */}
       <header className="sticky top-0 z-30 bg-[#0D0F14]/90 backdrop-blur-md border-b border-[#272A35] h-16 flex items-center justify-between px-4 sm:px-6">
         <div className="flex items-center gap-3">
