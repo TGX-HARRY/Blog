@@ -1,42 +1,37 @@
 import axios from 'axios';
 
 /**
- * Pre-configured Axios instance ready for future backend integration.
- * In frontend-only mode, services communicate with the local storage service,
- * but this client structure enables swapping mock calls for real endpoints seamlessly.
+ * Pre-configured Axios instance for backend API communication.
+ *
+ * Auth Strategy: HttpOnly Cookie
+ * - `withCredentials: true` ensures that the browser automatically includes
+ *   the HttpOnly `accessToken` cookie (issued by `/api/auth/login`) with
+ *   every cross-origin and same-origin API request.
+ * - Fabricated `Bearer demo-token-*` Authorization headers have been removed
+ *   so requests do not send invalid simulated tokens that override or break
+ *   the backend's JWT authentication verification.
  */
 const apiClient = axios.create({
   baseURL: import.meta.env.VITE_API_URL || 'http://localhost:4000/api',
+  withCredentials: true,
   headers: {
     'Content-Type': 'application/json',
   },
   timeout: 10000,
 });
 
-// Request interceptor to attach simulated auth token if available
-apiClient.interceptors.request.use(
-  (config) => {
-    try {
-      const authUser = localStorage.getItem('inkspace_auth_user_v1');
-      if (authUser) {
-        const user = JSON.parse(authUser);
-        // Simulated Bearer token
-        config.headers.Authorization = `Bearer demo-token-${user.id}-${user.role}`;
-      }
-    } catch {
-      // ignore
-    }
-    return config;
-  },
-  (error) => Promise.reject(error)
-);
-
 // Response interceptor
 apiClient.interceptors.response.use(
   (response) => response,
   (error) => {
     // Graceful error logging
-    console.warn('API Client Request Notice:', error.message);
+    if (error.response?.status === 401) {
+      console.warn('API Client Unauthorized (401):', error.config?.url);
+    } else if (error.code === 'ERR_NETWORK') {
+      console.warn('API Client Network Notice: Backend unreachable at', error.config?.baseURL);
+    } else {
+      console.warn('API Client Request Notice:', error.message);
+    }
     return Promise.reject(error);
   }
 );
