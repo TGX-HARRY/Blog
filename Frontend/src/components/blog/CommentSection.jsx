@@ -245,7 +245,7 @@ export default function CommentSection({ postId, postAuthorId }) {
                   ? replyingTo
                     ? `Write your reply to ${replyingTo.commenterName}...`
                     : 'Share your perspective or constructive question...'
-                  : 'Select a demo role above to join the discussion...'
+                  : 'Sign in to join the discussion...'
               }
               rows={3}
               className="w-full p-4 text-xs sm:text-sm rounded-2xl border border-[#272A35] bg-[#0D0F14] text-[#F5F5F7] placeholder-[#71717A] focus:outline-none focus:ring-2 focus:ring-[#A78BFA] transition-all resize-y leading-relaxed"
