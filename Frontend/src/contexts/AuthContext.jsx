@@ -1,6 +1,7 @@
 import React, { createContext, useContext, useState, useEffect } from 'react';
 import { storageService } from '../services/storageService';
 import { userService } from '../services/userService';
+import apiClient from '../services/apiClient';
 import { decodeGoogleCredential } from '../utils/googleAuth';
 import toast from 'react-hot-toast';
 
@@ -27,7 +28,38 @@ export function AuthProvider({ children }) {
     }
   };
 
-  const login = async (email, _password) => {
+  const login = async (email, password) => {
+    // Attempt backend auth first so backend can issue the HttpOnly accessToken cookie
+    try {
+      const response = await apiClient.post('/auth/login', {
+        identifier: email.trim(),
+        password,
+      });
+
+      if (response.data?.data) {
+        const loggedUser = response.data.data;
+        const authUserData = {
+          id: loggedUser._id || loggedUser.id,
+          name: loggedUser.username || loggedUser.name,
+          email: loggedUser.email,
+          role: loggedUser.role || 'reader',
+          avatarUrl: loggedUser.avatarUrl || `https://api.dicebear.com/7.x/initials/svg?seed=${encodeURIComponent(loggedUser.username || loggedUser.name || 'User')}`,
+          bio: loggedUser.bio || '',
+          status: loggedUser.status || 'ACTIVE',
+        };
+        setUser(authUserData);
+        storageService.set(storageService.KEYS.AUTH_USER, authUserData);
+        toast.success(`Welcome back, ${authUserData.name}! Signed in as ${authUserData.role}.`);
+        return authUserData;
+      }
+    } catch (apiErr) {
+      // If backend explicitly rejected credentials with 400, 401, or 403, surface that message
+      if (apiErr.response && [400, 401, 403].includes(apiErr.response.status)) {
+        throw new Error(apiErr.response.data?.message || 'Invalid email or password.');
+      }
+      // If backend is unreachable or not running, fall back to mock/demo users
+    }
+
     const users = await getUsersList();
     const found = users.find((u) => u.email.toLowerCase() === email.toLowerCase().trim());
 
@@ -35,7 +67,7 @@ export function AuthProvider({ children }) {
       throw new Error('No account found with this email. You can register or use 1-click demo login below.');
     }
 
-    if (found.status === 'inactive') {
+    if (found.status === 'inactive' || found.status === 'SUSPENDED' || found.status === 'BANNED') {
       throw new Error('This account has been deactivated. Please contact an administrator.');
     }
 
@@ -179,6 +211,7 @@ export function AuthProvider({ children }) {
   };
 
   const logout = () => {
+    apiClient.post('/auth/logout').catch(() => {});
     setUser(null);
     localStorage.removeItem(storageService.KEYS.AUTH_USER);
     if (window.google?.accounts?.id?.disableAutoSelect) {
