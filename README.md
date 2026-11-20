@@ -200,26 +200,27 @@ src/
 
 ---
 
-## 5. Future Backend Integration
+## 5. Backend API
 
-The project has been architected to connect to an Express / Node.js or NestJS backend with minimal changes:
+The Express API is mounted under `/api` and uses MongoDB. Configure
+`backend/.env.development` or `backend/.env.production` from
+[`backend/.env.example`](./backend/.env.example); use a unique random
+`JWT_SECRET` of at least 32 bytes and never commit real credentials.
 
-1. **API Client (`src/services/apiClient.js`)**: An Axios client is already configured with authorization headers and request/response interceptors.
-2. **Environment Configuration**: Set `VITE_API_URL=https://api.yourdomain.com/v1` in a `.env` file.
-3. **Service Layer Abstraction**: Swap the `storageService` calls inside `postService.js`, `userService.js`, and `commentService.js` with `apiClient.get()`, `apiClient.post()`, etc. The React UI components do not consume `localStorage` directly and will remain unchanged.
+The frontend's demo/local-storage services are not yet fully connected to the
+backend. Set its API base URL to the deployed API's `/api` path and update
+service methods to consume the API response envelope. Browser clients using
+the HttpOnly `accessToken` cookie need credentialed requests and an exact
+allowlisted origin; non-browser clients may use `Authorization: Bearer <token>`.
+Demo tokens are not accepted by the API.
 
-### Backend API authentication
-
-The Express API accepts access tokens from the `accessToken` HttpOnly cookie or
-an `Authorization: Bearer <token>` header. Login issues a one-hour token.
-Configure `JWT_SECRET` in the backend environment with at least 32 bytes of
-random secret material; the API fails closed when it is missing or too short.
-Post creation and edits require an authenticated author or admin, while status
-and featured-post changes require an admin.
-
-The MongoDB-backed comment workflow, access rules, pagination, endpoint list, and
-frontend integration notes are documented in
-[backend/COMMENT_WORKFLOW.md](./backend/COMMENT_WORKFLOW.md).
+The backend's request/response cycle, security behavior, newer workflows, and
+complete endpoint list are documented in
+[`backend/API_WORKFLOW.md`](./backend/API_WORKFLOW.md). See
+[`backend/AUTH_ENDPOINTS.md`](./backend/AUTH_ENDPOINTS.md) for Google sign-in,
+logout, verification, and password recovery, and
+[`backend/COMMENT_WORKFLOW.md`](./backend/COMMENT_WORKFLOW.md) for the comment
+API and its frontend handoff.
 
 ---
 
