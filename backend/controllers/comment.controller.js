@@ -1,73 +1,63 @@
-// controllers/comment.controller.js
-// Handles HTTP request/response for Comment routes.
+const commentService = require("../services/comment.service");
+const { asyncHandler } = require("../utils/AsyncHandler");
 
-const commentService = require('../services/commentService');
+const listAll = asyncHandler(async (req, res) => {
+  const data = await commentService.listAllComments(req.query);
+  return res.status(200).json({ success: true, data });
+});
 
-// GET /api/comments
-exports.listAll = (_req, res, next) => {
-  try {
-    const comments = commentService.getAll();
-    res.json(comments);
-  } catch (err) {
-    next(err);
-  }
-};
+const listByPost = asyncHandler(async (req, res) => {
+  const data = await commentService.listCommentsByPost(
+    req.params.postId,
+    req.query,
+    req.user,
+  );
+  return res.status(200).json({ success: true, data });
+});
 
-// GET /api/comments/post/:postId
-exports.listByPost = (req, res, next) => {
-  try {
-    const includeAll = req.query.includeAll === 'true';
-    const comments = commentService.getByPost(req.params.postId, includeAll);
-    res.json(comments);
-  } catch (err) {
-    next(err);
-  }
-};
+const getById = asyncHandler(async (req, res) => {
+  const data = await commentService.getCommentById(req.params.id, req.user);
+  return res.status(200).json({ success: true, data });
+});
 
-// POST /api/comments
-exports.create = (req, res, next) => {
-  try {
-    const comment = commentService.create(req.body);
-    res.status(201).json(comment);
-  } catch (err) {
-    err.statusCode = 400;
-    next(err);
-  }
-};
+const create = asyncHandler(async (req, res) => {
+  const data = await commentService.createComment(req.body, req.user);
+  return res.status(201).json({ success: true, data });
+});
 
-// PUT /api/comments/:id
-exports.update = (req, res, next) => {
-  try {
-    const { body: newBody, userId } = req.body;
-    const comment = commentService.update(req.params.id, newBody, userId);
-    if (!comment) return res.status(404).json({ message: 'Comment not found' });
-    res.json(comment);
-  } catch (err) {
-    err.statusCode = 403;
-    next(err);
-  }
-};
+const update = asyncHandler(async (req, res) => {
+  const data = await commentService.updateComment(
+    req.params.id,
+    req.body,
+    req.user,
+  );
+  return res.status(200).json({ success: true, data });
+});
 
-// DELETE /api/comments/:id
-exports.remove = (req, res, next) => {
-  try {
-    const { userId, userRole } = req.body;
-    commentService.delete(req.params.id, userId, userRole);
-    res.json({ message: 'Comment deleted successfully' });
-  } catch (err) {
-    err.statusCode = 403;
-    next(err);
-  }
-};
+const remove = asyncHandler(async (req, res) => {
+  const data = await commentService.deleteComment(req.params.id, req.user);
+  return res.status(200).json({
+    success: true,
+    message: "Comment deleted successfully.",
+    data,
+  });
+});
 
-// PATCH /api/comments/:id/status
-exports.setStatus = (req, res, next) => {
-  try {
-    const comment = commentService.setStatus(req.params.id, req.body.status);
-    if (!comment) return res.status(404).json({ message: 'Comment not found' });
-    res.json(comment);
-  } catch (err) {
-    err.statusCode = 400;
-    next(err);
-  }
+const setVisibility = asyncHandler(async (req, res) => {
+  const data = await commentService.setCommentVisibility(
+    req.params.id,
+    req.body?.status,
+    req.user,
+  );
+  return res.status(200).json({ success: true, data });
+});
+
+module.exports = {
+  listAll,
+  listByPost,
+  getById,
+  create,
+  update,
+  remove,
+  setVisibility,
 };
