@@ -56,7 +56,7 @@ export default function ForgotPasswordPage() {
               Recovery Link Dispatched
             </h3>
             <p className="text-xs text-[#A1A1AA] leading-relaxed">
-              We dispatched a simulated recovery link to <strong>{email}</strong>. In demo mode, you can sign in directly using the 1-click profiles on the login page.
+              We dispatched a recovery link to <strong>{email}</strong>. Please check your inbox for instructions to reset your password.
             </p>
             <Link
               to="/login"

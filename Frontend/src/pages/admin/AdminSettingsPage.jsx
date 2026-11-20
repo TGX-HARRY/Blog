@@ -224,7 +224,7 @@ export default function AdminSettingsPage() {
       <ConfirmationModal
         isOpen={resetModalOpen}
         title="Reset All Platform Data"
-        message="This will overwrite all modified articles, newly created comments, and user profiles with the original demo seed data. This action cannot be undone."
+        message="This will reset articles, comments, and site settings back to default. This action cannot be undone."
         confirmText="Confirm Factory Reset"
         isDanger={true}
         onConfirm={resetAllData}
