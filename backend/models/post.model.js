@@ -58,6 +58,10 @@ const PostSchema = new mongoose.Schema({
         type: mongoose.Schema.Types.ObjectId,
         ref: "User"
     }],
+    bookmarks: [{
+        type: mongoose.Schema.Types.ObjectId,
+        ref: "User"
+    }],
     commentCount: {
         type: Number,
         default: 0

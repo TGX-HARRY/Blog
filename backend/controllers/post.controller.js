@@ -1,183 +1,112 @@
-// controllers/post.controller.js
-// Handles HTTP request/response for Post routes.
-// All business logic lives in services/postService.js.
+const postService = require("../services/post.service");
+const { asyncHandler } = require("../utils/AsyncHandler");
 
-const postService = require('../services/postService');
+const list = asyncHandler(async (req, res) => {
+  const data = await postService.getAllPosts(req.query, req.user);
+  return res.status(200).json({ success: true, data });
+});
 
-// GET /api/posts
-exports.list = (req, res, next) => {
-  try {
-    const { page, category, tag, search, status } = req.query;
-    const result = postService.getAll({ page, category, tag, search, status });
-    res.json(result);
-  } catch (err) {
-    next(err);
-  }
-};
+const listPublished = asyncHandler(async (_req, res) => {
+  const data = await postService.getPublishedPosts();
+  return res.status(200).json({ success: true, data });
+});
 
-// GET /api/posts/published
-exports.listPublished = (_req, res, next) => {
-  try {
-    const posts = postService.getPublished();
-    res.json(posts);
-  } catch (err) {
-    next(err);
-  }
-};
+const listFeatured = asyncHandler(async (_req, res) => {
+  const data = await postService.getFeaturedPosts();
+  return res.status(200).json({ success: true, data });
+});
 
-// GET /api/posts/featured
-exports.listFeatured = (_req, res, next) => {
-  try {
-    const posts = postService.getFeatured();
-    res.json(posts);
-  } catch (err) {
-    next(err);
-  }
-};
+const getCategories = asyncHandler(async (_req, res) => {
+  const data = await postService.getCategoriesWithCount();
+  return res.status(200).json({ success: true, data });
+});
 
-// GET /api/posts/categories
-exports.getCategories = (_req, res, next) => {
-  try {
-    const categories = postService.getCategoriesWithCount();
-    res.json(categories);
-  } catch (err) {
-    next(err);
-  }
-};
+const getTags = asyncHandler(async (_req, res) => {
+  const data = await postService.getTagsWithCount();
+  return res.status(200).json({ success: true, data });
+});
 
-// GET /api/posts/tags
-exports.getTags = (_req, res, next) => {
-  try {
-    const tags = postService.getTagsWithCount();
-    res.json(tags);
-  } catch (err) {
-    next(err);
-  }
-};
+const getBySlug = asyncHandler(async (req, res) => {
+  const data = await postService.getPostBySlug(req.params.slug, req.user);
+  return res.status(200).json({ success: true, data });
+});
 
-// GET /api/posts/slug/:slug
-exports.getBySlug = (req, res, next) => {
-  try {
-    const post = postService.getBySlug(req.params.slug);
-    if (!post) return res.status(404).json({ message: 'Post not found' });
-    res.json(post);
-  } catch (err) {
-    next(err);
-  }
-};
+const getById = asyncHandler(async (req, res) => {
+  const data = await postService.getPostById(req.params.id, req.user);
+  return res.status(200).json({ success: true, data });
+});
 
-// GET /api/posts/:id
-exports.getById = (req, res, next) => {
-  try {
-    const post = postService.getById(req.params.id);
-    if (!post) return res.status(404).json({ message: 'Post not found' });
-    res.json(post);
-  } catch (err) {
-    next(err);
-  }
-};
+const getRelated = asyncHandler(async (req, res) => {
+  const data = await postService.getRelatedPosts(req.params.id, req.query.limit);
+  return res.status(200).json({ success: true, data });
+});
 
-// GET /api/posts/:id/related
-exports.getRelated = (req, res, next) => {
-  try {
-    const post = postService.getById(req.params.id);
-    if (!post) return res.status(404).json({ message: 'Post not found' });
+const create = asyncHandler(async (req, res) => {
+  const data = await postService.createPost(req.body, req.user);
+  return res.status(201).json({ success: true, data });
+});
 
-    const limit = parseInt(req.query.limit) || 3;
-    const related = postService.getRelated(post.id, post.categories, post.tags, limit);
-    res.json(related);
-  } catch (err) {
-    next(err);
-  }
-};
+const update = asyncHandler(async (req, res) => {
+  const data = await postService.updatePost(req.params.id, req.body, req.user);
+  return res.status(200).json({ success: true, data });
+});
 
-// POST /api/posts
-exports.create = (req, res, next) => {
-  try {
-    const newPost = postService.create(req.body);
-    res.status(201).json(newPost);
-  } catch (err) {
-    next(err);
-  }
-};
+const remove = asyncHandler(async (req, res) => {
+  await postService.deletePost(req.params.id, req.user);
+  return res.status(200).json({
+    success: true,
+    message: "Post deleted successfully.",
+  });
+});
 
-// PUT /api/posts/:id
-exports.update = (req, res, next) => {
-  try {
-    const updated = postService.update(req.params.id, req.body);
-    if (!updated) return res.status(404).json({ message: 'Post not found' });
-    res.json(updated);
-  } catch (err) {
-    next(err);
-  }
-};
+const toggleLike = asyncHandler(async (req, res) => {
+  const data = await postService.toggleLike(req.params.id, req.user);
+  return res.status(200).json({ success: true, data });
+});
 
-// DELETE /api/posts/:id
-exports.remove = (req, res, next) => {
-  try {
-    const deleted = postService.delete(req.params.id);
-    if (!deleted) return res.status(404).json({ message: 'Post not found' });
-    res.json({ message: 'Post deleted successfully' });
-  } catch (err) {
-    next(err);
-  }
-};
+const toggleBookmark = asyncHandler(async (req, res) => {
+  const data = await postService.toggleBookmark(req.params.id, req.user);
+  return res.status(200).json({ success: true, data });
+});
 
-// POST /api/posts/:id/like
-exports.toggleLike = (req, res, next) => {
-  try {
-    const { userId } = req.body;
-    const result = postService.toggleLike(req.params.id, userId);
-    if (!result) return res.status(404).json({ message: 'Post not found' });
-    res.json(result);
-  } catch (err) {
-    next(err);
-  }
-};
+const incrementViews = asyncHandler(async (req, res) => {
+  const data = await postService.incrementViews(req.params.id);
+  return res.status(200).json({ success: true, data });
+});
 
-// POST /api/posts/:id/bookmark
-exports.toggleBookmark = (req, res, next) => {
-  try {
-    const { userId } = req.body;
-    const result = postService.toggleBookmark(req.params.id, userId);
-    if (!result) return res.status(404).json({ message: 'Post not found' });
-    res.json(result);
-  } catch (err) {
-    next(err);
-  }
-};
+const setFeatured = asyncHandler(async (req, res) => {
+  const data = await postService.setFeatured(
+    req.params.id,
+    req.body?.featured,
+    req.user,
+  );
+  return res.status(200).json({ success: true, data });
+});
 
-// POST /api/posts/:id/view
-exports.incrementViews = (req, res, next) => {
-  try {
-    const post = postService.incrementViews(req.params.id);
-    if (!post) return res.status(404).json({ message: 'Post not found' });
-    res.json({ views: post.views });
-  } catch (err) {
-    next(err);
-  }
-};
+const setStatus = asyncHandler(async (req, res) => {
+  const data = await postService.setStatus(
+    req.params.id,
+    req.body?.status,
+    req.user,
+  );
+  return res.status(200).json({ success: true, data });
+});
 
-// PATCH /api/posts/:id/featured
-exports.setFeatured = (req, res, next) => {
-  try {
-    const updated = postService.update(req.params.id, {
-      featured: Boolean(req.body.featured),
-    });
-    if (!updated) return res.status(404).json({ message: 'Post not found' });
-    res.json(updated);
-  } catch (err) {
-    next(err);
-  }
-};
-
-// PATCH /api/posts/:id/status
-exports.setStatus = (req, res, next) => {
-  try {
-    const updated = postService.update(req.params.id, { status: req.body.status });
-    if (!updated) return res.status(404).json({ message: 'Post not found' });
-    res.json(updated);
-  } catch (err) {
-    next(err);
-  }
+module.exports = {
+  list,
+  listPublished,
+  listFeatured,
+  getCategories,
+  getTags,
+  getBySlug,
+  getById,
+  getRelated,
+  create,
+  update,
+  remove,
+  toggleLike,
+  toggleBookmark,
+  incrementViews,
+  setFeatured,
+  setStatus,
 };

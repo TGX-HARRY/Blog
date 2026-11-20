@@ -5,10 +5,10 @@
     "userId": "user-reader",
     "parentId": null,
     "body": "The explanation of Linux zero-copy with sendfile() vs application buffers is one of the clearest writeups I have read. Do you have benchmark comparisons against DPDK or io_uring for kernel-bypass architectures?",
-    "isApproved": true,
-    "status": "approved",
+    "status": "pending",
     "createdAt": "2026-10-21T08:30:00.000Z",
-    "updatedAt": "2026-10-21T08:30:00.000Z"
+    "updatedAt": "2026-11-20T11:55:47.177Z",
+    "isApproved": false
   },
   {
     "id": "comm-2",
