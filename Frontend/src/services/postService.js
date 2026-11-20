@@ -1,92 +1,89 @@
 // services/postService.js
-// Business logic for Post operations – now using backend API via axios.
+// Business logic for Post operations – uses the shared apiClient with HttpOnly cookie auth.
 
-import axios from 'axios';
-
-// Base URL of the backend API (ensure the backend is running on this port)
-const api = axios.create({ baseURL: 'http://localhost:4000/api' });
+import apiClient from './apiClient';
 
 export const postService = {
   async getAllPosts(params = {}) {
-    const { data } = await api.get('/posts', { params });
+    const { data } = await apiClient.get('/posts', { params });
     // Backend returns { page, total, pageSize, posts }
     return data.posts || [];
   },
 
   async getPublishedPosts() {
-    const { data } = await api.get('/posts/published');
+    const { data } = await apiClient.get('/posts/published');
     // Backend returns an array directly
     return data || [];
   },
 
   async getPostBySlug(slug) {
-    const { data } = await api.get(`/posts/slug/${slug}`);
+    const { data } = await apiClient.get(`/posts/slug/${slug}`);
     return data || null;
   },
 
   async getPostById(id) {
-    const { data } = await api.get(`/posts/${id}`);
+    const { data } = await apiClient.get(`/posts/${id}`);
     return data || null;
   },
 
   async createPost(data) {
-    const { data: res } = await api.post('/posts', data);
+    const { data: res } = await apiClient.post('/posts', data);
     return res;
   },
 
   async updatePost(id, updates) {
-    const { data: res } = await api.put(`/posts/${id}`, updates);
+    const { data: res } = await apiClient.put(`/posts/${id}`, updates);
     return res;
   },
 
   async deletePost(id) {
-    await api.delete(`/posts/${id}`);
+    await apiClient.delete(`/posts/${id}`);
     return true;
   },
 
   async toggleLike(postId, userId) {
-    const { data } = await api.post(`/posts/${postId}/like`, { userId });
+    const { data } = await apiClient.post(`/posts/${postId}/like`, { userId });
     return data;
   },
 
   async toggleBookmark(postId, userId) {
-    const { data } = await api.post(`/posts/${postId}/bookmark`, { userId });
+    const { data } = await apiClient.post(`/posts/${postId}/bookmark`, { userId });
     return data;
   },
 
   async incrementViewCount(postId) {
-    await api.post(`/posts/${postId}/view`);
+    await apiClient.post(`/posts/${postId}/view`);
   },
 
   async getFeaturedPosts() {
-    const { data } = await api.get('/posts/featured');
+    const { data } = await apiClient.get('/posts/featured');
     return data || [];
   },
 
   async getRelatedPosts(currentPostId, categories = [], tags = [], limit = 3) {
-    const { data } = await api.get(`/posts/${currentPostId}/related`, {
+    const { data } = await apiClient.get(`/posts/${currentPostId}/related`, {
       params: { categories: categories.join(','), tags: tags.join(','), limit },
     });
     return data || [];
   },
 
   async getCategoriesWithCount() {
-    const { data } = await api.get('/posts/categories');
+    const { data } = await apiClient.get('/posts/categories');
     return data || [];
   },
 
   async getTagsWithCount() {
-    const { data } = await api.get('/posts/tags');
+    const { data } = await apiClient.get('/posts/tags');
     return data || [];
   },
 
   async setPostFeatured(id, featured) {
-    const { data } = await api.patch(`/posts/${id}/featured`, { featured });
+    const { data } = await apiClient.patch(`/posts/${id}/featured`, { featured });
     return data;
   },
 
   async setPostStatus(id, status) {
-    const { data } = await api.patch(`/posts/${id}/status`, { status });
+    const { data } = await apiClient.patch(`/posts/${id}/status`, { status });
     return data;
   },
 };
