@@ -28,6 +28,12 @@ const userService = {
     return User.update(id, updates);
   },
 
+  updateAvatar(id, avatarUrl) {
+    const user = User.findById(id);
+    if (!user) throw new Error('User not found');
+    return User.update(id, { avatarUrl });
+  },
+
   updateRole(targetUserId, newRole, currentAdminId) {
     // Prevent admin from demoting themselves
     if (targetUserId === currentAdminId && newRole !== 'admin') {
