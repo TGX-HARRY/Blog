@@ -29,7 +29,7 @@ export function AuthProvider({ children }) {
   };
 
   const login = async (email, password) => {
-    // Attempt backend auth first so backend can issue the HttpOnly accessToken cookie
+    // 1. Must call backend login endpoint with credentials
     try {
       const response = await apiClient.post('/auth/login', {
         identifier: email.trim(),
@@ -42,7 +42,7 @@ export function AuthProvider({ children }) {
           id: loggedUser._id || loggedUser.id,
           name: loggedUser.username || loggedUser.name,
           email: loggedUser.email,
-          role: loggedUser.role || 'reader',
+          role: (loggedUser.role || 'reader').toLowerCase(),
           avatarUrl: loggedUser.avatarUrl || `https://api.dicebear.com/7.x/initials/svg?seed=${encodeURIComponent(loggedUser.username || loggedUser.name || 'User')}`,
           bio: loggedUser.bio || '',
           status: loggedUser.status || 'ACTIVE',
@@ -52,61 +52,65 @@ export function AuthProvider({ children }) {
         toast.success(`Welcome back, ${authUserData.name}! Signed in as ${authUserData.role}.`);
         return authUserData;
       }
-    } catch (apiErr) {
-      // If backend explicitly rejected credentials with 400, 401, or 403, surface that message
-      if (apiErr.response && [400, 401, 403].includes(apiErr.response.status)) {
-        throw new Error(apiErr.response.data?.message || 'Invalid email or password.');
-      }
-      // If backend is unreachable or not running, fall back to mock/demo users
+      throw new Error('Invalid response from server.');
+    } catch (err) {
+      const message = err.response?.data?.message || err.message || 'Login failed. Please check your credentials.';
+      throw new Error(message);
     }
-
-    const users = await getUsersList();
-    const found = users.find((u) => u.email.toLowerCase() === email.toLowerCase().trim());
-
-    if (!found) {
-      throw new Error('No account found with this email. Please check your credentials or create a new account.');
-    }
-
-    if (found.status === 'inactive' || found.status === 'SUSPENDED' || found.status === 'BANNED') {
-      throw new Error('This account has been deactivated. Please contact an administrator.');
-    }
-
-    setUser(found);
-    storageService.set(storageService.KEYS.AUTH_USER, found);
-    toast.success(`Welcome back, ${found.name}! Signed in as ${found.role}.`);
-    return found;
   };
 
-  const register = async ({ name, email, password, role = 'reader' }) => {
+  const register = async ({ username, email, password, confirmPassword, role = 'reader' }) => {
     try {
-      const newUser = await userService.createUser({
-        name,
-        email,
-        role,
-      });
-      setUser(newUser);
-      storageService.set(storageService.KEYS.AUTH_USER, newUser);
-      toast.success(`Account created! Welcome to InkSpace, ${newUser.name}.`);
-      return newUser;
-    } catch (err) {
-      // Fallback in case of frontend-only storage mode without running backend
-      const fallbackUser = {
-        id: `user-${Date.now()}`,
-        name: name.trim(),
+      // 1. Send backend required fields: username, email, password, confirmPassword
+      const response = await apiClient.post('/auth/register', {
+        username: username.trim().toLowerCase(),
         email: email.trim().toLowerCase(),
-        role,
-        bio: 'New reader on InkSpace.',
-        avatarUrl: `https://api.dicebear.com/7.x/initials/svg?seed=${encodeURIComponent(name)}`,
-        socialLinks: {},
-        status: 'active',
-        createdAt: new Date().toISOString(),
+        password,
+        confirmPassword,
+      });
+
+      const registered = response.data?.data;
+
+      // 2. Complete verification via the backend verification endpoint
+      try {
+        await apiClient.post('/auth/verify-email', {
+          email: email.trim().toLowerCase(),
+        });
+      } catch (verifyErr) {
+        console.warn('Email verification call notice:', verifyErr.message);
+      }
+
+      // 3. Automatically authenticate to establish the HttpOnly cookie session
+      let loggedUser = registered;
+      try {
+        const loginRes = await apiClient.post('/auth/login', {
+          identifier: email.trim().toLowerCase(),
+          password,
+        });
+        if (loginRes.data?.data) {
+          loggedUser = loginRes.data.data;
+        }
+      } catch (loginErr) {
+        console.warn('Auto-login call notice:', loginErr.message);
+      }
+
+      const authUserData = {
+        id: loggedUser?._id || loggedUser?.id || `user-${Date.now()}`,
+        name: loggedUser?.username || username,
+        email: loggedUser?.email || email,
+        role: (loggedUser?.role || role).toLowerCase(),
+        avatarUrl: loggedUser?.avatarUrl || `https://api.dicebear.com/7.x/initials/svg?seed=${encodeURIComponent(username)}`,
+        status: loggedUser?.status || 'ACTIVE',
       };
-      const currentStored = storageService.get(storageService.KEYS.USERS) || [];
-      storageService.set(storageService.KEYS.USERS, [...currentStored, fallbackUser]);
-      setUser(fallbackUser);
-      storageService.set(storageService.KEYS.AUTH_USER, fallbackUser);
-      toast.success(`Account created! Welcome to InkSpace, ${fallbackUser.name}.`);
-      return fallbackUser;
+
+      setUser(authUserData);
+      storageService.set(storageService.KEYS.AUTH_USER, authUserData);
+      toast.success(`Account created! Welcome to InkSpace, ${authUserData.name}.`);
+      return authUserData;
+    } catch (err) {
+      const message = err.response?.data?.message || err.message || 'Registration failed.';
+      toast.error(message);
+      throw new Error(message);
     }
   };
 
