@@ -1,4 +1,5 @@
 const User = require("../models/user.model");
+const ApiError = require("../utils/ApiError");
 
 const updateProfile = async (userId, updatedData) => {
     const allowedUpdates = {};
