@@ -2,6 +2,7 @@
 
 const express = require('express');
 const cors = require('cors');
+const helmet = require('helmet');
 const morgan = require('morgan');
 const path = require("path");
 const dotenv = require("dotenv");
@@ -30,19 +31,21 @@ const adminRoutes = require('./routes/adminRoutes');
 const uploadRoutes = require('./routes/uploadRoutes');
 const healthRoutes = require('./routes/healthRoutes');
 const authRoutes = require("./routes/auth.routes");
+const statsRoutes = require("./routes/stats.routes");
+const postService = require("./services/post.service");
 const cookieParser = require('cookie-parser');
 
 // ── Express app setup ───────────────────────────────────────────────
 const app = express();
+const allowedOrigins = config.CORS_ORIGINS;
 
-const allowedOrigins = (process.env.CORS_ORIGIN || "http://localhost:5173")
-  .split(",")
-  .map((origin) => origin.trim());
+if (config.TRUST_PROXY) {
+  app.set("trust proxy", 1);
+}
 
 app.use(
   cors({
     origin: (origin, callback) => {
-      // Allow requests with no origin (Postman, curl, mobile apps, server-to-server)
       if (!origin || allowedOrigins.includes(origin)) {
         return callback(null, true);
       }
@@ -54,13 +57,31 @@ app.use(
     },
     credentials: true, // Required for sending/receiving httpOnly cookies & Authorization headers
     methods: ["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
-    allowedHeaders: ["Content-Type", "Authorization"],
+    allowedHeaders: ["Content-Type", "Authorization", "X-CSRF-Token"],
   }),
 );
 // Middleware stack
-app.use(express.json());
-app.use(cookieParser())
+app.use(helmet());
+app.use(express.json({ limit: "1mb" }));
+app.use(cookieParser());
 app.use(morgan('dev'));
+app.use("/api", (req, _res, next) => {
+  if (
+    ["GET", "HEAD", "OPTIONS"].includes(req.method) ||
+    !req.cookies?.accessToken
+  ) {
+    return next();
+  }
+  const origin = req.get("origin");
+  if (!origin || !allowedOrigins.includes(origin)) {
+    return next(
+      new ApiError(403, "Request origin is not allowed.", {
+        code: "CSRF_ORIGIN_DENIED",
+      }),
+    );
+  }
+  return next();
+});
 
 // ── Mount routes ────────────────────────────────────────────────────
 app.use('/api/posts', postRoutes);
@@ -69,6 +90,7 @@ app.use('/api/users', userRoutes);
 app.use('/api/admin', adminRoutes);
 app.use('/api/uploads', uploadRoutes);
 app.use('/api/auth', authRoutes);
+app.use('/api/stats', statsRoutes);
 app.use('/api', healthRoutes);
 
 // ── Global error handler (must be registered LAST) ──────────────────
@@ -76,7 +98,23 @@ app.use(notFoundHandler);
 app.use(errorHandler);
 
 const startServer = async () => {
+  config.validateRuntimeConfig();
   await connectDatabase();
+  let publishingDuePosts = false;
+  const publishDuePosts = async () => {
+    if (publishingDuePosts) return;
+    publishingDuePosts = true;
+    try {
+      await postService.publishDuePosts();
+    } catch (error) {
+      console.error("Scheduled post publication failed.", error);
+    } finally {
+      publishingDuePosts = false;
+    }
+  };
+  await publishDuePosts();
+  const publishTimer = setInterval(publishDuePosts, 60 * 1000);
+  publishTimer.unref();
   return app.listen(config.PORT, () => {
     console.log(`API running at http://localhost:${config.PORT}`);
   });
