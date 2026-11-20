@@ -2,6 +2,8 @@
 // Handles HTTP request/response for User routes.
 
 const userService = require('../services/userService');
+const userProfileService = require('../services/user.service');
+const ApiError = require('../utils/ApiError');
 const { asyncHandler } = require('../utils/AsyncHandler');
 
 // GET /api/users
@@ -80,10 +82,26 @@ exports.updateStatus = (req, res, next) => {
 // -------------------------------------------------------------
 exports.updateAvatar = asyncHandler(async (req, res) => {
   const { avatarUrl } = req.body;
-  const userId = req.user.id;
+  if (!avatarUrl) {
+    throw new ApiError(400, "avatarUrl is required");
+  }
 
+  const userId = req.params?.id || req.user?.id || req.user?._id;
+  if (!userId) {
+    throw new ApiError(401, "Authentication required");
+  }
 
-  const updatedUser = await userService.updateAvatar(userId, avatarUrl);
+  let updatedUser;
+  try {
+    updatedUser = await userProfileService.updateAvatar(userId, avatarUrl);
+  } catch (err) {
+    // If not found in Mongo or in legacy mode, check in-memory service
+    if (userService.updateAvatar) {
+      updatedUser = userService.updateAvatar(userId, avatarUrl);
+    } else {
+      throw err;
+    }
+  }
 
   res.status(200).json({
     success: true,
