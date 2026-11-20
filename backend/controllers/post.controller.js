@@ -87,6 +87,7 @@ const setStatus = asyncHandler(async (req, res) => {
   const data = await postService.setStatus(
     req.params.id,
     req.body?.status,
+    req.body?.scheduledAt,
     req.user,
   );
   return res.status(200).json({ success: true, data });

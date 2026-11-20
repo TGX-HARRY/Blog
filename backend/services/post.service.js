@@ -3,18 +3,28 @@ const Post = require("../models/post.model");
 const Comment = require("../models/comment.model");
 const config = require("../config");
 const ApiError = require("../utils/ApiError");
-const { createUniqueSlug } = require("../utils/slugify");
+const { createBaseSlug, createUniqueSlug } = require("../utils/slugify");
 const { urlValidator } = require("../utils/validator");
 
-const POST_STATUSES = ["PUBLISHED", "PENDING APPROVAL", "REJECTED"];
+const POST_STATUSES = [
+  "DRAFT",
+  "PENDING APPROVAL",
+  "SCHEDULED",
+  "PUBLISHED",
+  "REJECTED",
+];
 const USER_ROLES = ["ADMIN", "AUTHOR", "READER"];
 const POST_FIELDS = new Set([
   "title",
   "content",
   "excerpt",
+  "slug",
+  "seoTitle",
+  "seoDescription",
   "coverUrl",
   "tags",
   "categories",
+  "scheduledAt",
   "status",
   "featured",
   "publishedAt",
@@ -110,19 +120,30 @@ const validatePostInput = (input, { partial = false, isAdmin = false } = {}) => 
   }
 
   if (!isAdmin) {
-    for (const field of ["status", "featured", "publishedAt"]) {
-      if (input[field] !== undefined) {
-        forbiddenFields.push(field);
+    if (input.status !== undefined) {
+      if (typeof input.status !== "string") {
+        errors.push({ field: "status", message: "Status must be a string." });
+      } else {
+        const status = input.status.trim().toUpperCase();
+        if (
+          !["DRAFT", "PENDING APPROVAL", "SCHEDULED", "PUBLISHED"].includes(
+            status,
+          )
+        ) {
+          forbiddenFields.push("status");
+        }
       }
     }
+    if (input.featured !== undefined) forbiddenFields.push("featured");
+    if (input.publishedAt !== undefined) forbiddenFields.push("publishedAt");
   }
 
   if (forbiddenFields.length > 0) {
-    throw new ApiError(403, "Only administrators can change these fields.", {
+    throw new ApiError(403, "You are not authorized to change these fields.", {
       code: "FORBIDDEN_FIELDS",
       errors: forbiddenFields.map((field) => ({
         field,
-        message: "Only administrators can change this field.",
+        message: "This field cannot be changed for this account.",
       })),
     });
   }
@@ -179,6 +200,34 @@ const validatePostInput = (input, { partial = false, isAdmin = false } = {}) => 
     }
   }
 
+  if (input.slug !== undefined) {
+    if (typeof input.slug !== "string" || input.slug.trim().length > 200) {
+      errors.push({ field: "slug", message: "Slug must be a string of at most 200 characters." });
+    } else {
+      const slug = createBaseSlug(input.slug);
+      if (input.slug.trim() && !slug) {
+        errors.push({ field: "slug", message: "Slug must contain letters or numbers." });
+      } else if (slug) {
+        output.slug = slug;
+      }
+    }
+  }
+
+  for (const [field, maxLength] of [
+    ["seoTitle", 200],
+    ["seoDescription", 320],
+  ]) {
+    if (input[field] === undefined) continue;
+    if (typeof input[field] !== "string" || input[field].length > maxLength) {
+      errors.push({
+        field,
+        message: `${field} must be a string of at most ${maxLength} characters.`,
+      });
+    } else {
+      output[field] = input[field].trim();
+    }
+  }
+
   const tags = addStringArray(input.tags, "tags", errors, {
     lowercase: true,
   });
@@ -188,7 +237,7 @@ const validatePostInput = (input, { partial = false, isAdmin = false } = {}) => 
   });
   if (categories !== undefined) output.categories = categories;
 
-  if (isAdmin && input.status !== undefined) {
+  if (input.status !== undefined) {
     if (typeof input.status !== "string") {
       errors.push({ field: "status", message: "Status must be a string." });
     } else {
@@ -196,16 +245,35 @@ const validatePostInput = (input, { partial = false, isAdmin = false } = {}) => 
       if (!POST_STATUSES.includes(status)) {
         errors.push({ field: "status", message: "Status is not supported." });
       } else {
-        output.status = status;
+        output.status =
+          !isAdmin && ["PUBLISHED", "SCHEDULED"].includes(status)
+            ? "PENDING APPROVAL"
+            : status;
       }
     }
   }
 
-  if (isAdmin && input.featured !== undefined) {
+  if (input.featured !== undefined) {
     if (typeof input.featured !== "boolean") {
       errors.push({ field: "featured", message: "Featured must be a boolean." });
     } else {
       output.featured = input.featured;
+    }
+  }
+
+  if (input.scheduledAt !== undefined) {
+    const scheduledAt = new Date(input.scheduledAt);
+    if (
+      !(typeof input.scheduledAt === "string" ||
+        input.scheduledAt instanceof Date) ||
+      Number.isNaN(scheduledAt.getTime())
+    ) {
+      errors.push({
+        field: "scheduledAt",
+        message: "scheduledAt must be a valid date.",
+      });
+    } else {
+      output.scheduledAt = scheduledAt;
     }
   }
 
@@ -233,6 +301,33 @@ const validatePostInput = (input, { partial = false, isAdmin = false } = {}) => 
   }
 
   return output;
+};
+
+const validateSchedule = (status, scheduledAt) => {
+  if (
+    status === "SCHEDULED" ||
+    (status === "PENDING APPROVAL" && scheduledAt !== undefined)
+  ) {
+    if (!(scheduledAt instanceof Date) || Number.isNaN(scheduledAt.getTime())) {
+      throw new ApiError(400, "A valid scheduledAt is required for scheduled posts.", {
+        code: "VALIDATION_ERROR",
+        errors: [{ field: "scheduledAt", message: "A valid date is required." }],
+      });
+    }
+    if (scheduledAt.getTime() <= Date.now()) {
+      throw new ApiError(400, "scheduledAt must be in the future.", {
+        code: "VALIDATION_ERROR",
+        errors: [{ field: "scheduledAt", message: "Date must be in the future." }],
+      });
+    }
+    return;
+  }
+  if (scheduledAt !== undefined) {
+    throw new ApiError(400, "scheduledAt is only valid for scheduled posts.", {
+      code: "VALIDATION_ERROR",
+      errors: [{ field: "scheduledAt", message: "Set status to SCHEDULED." }],
+    });
+  }
 };
 
 const handlePersistenceError = (error) => {
@@ -274,16 +369,16 @@ const createPost = async (postContent, actor) => {
   const isAdmin = authenticatedActor.role === "ADMIN";
   const postData = validatePostInput(postContent, { isAdmin });
   postData.authorId = authenticatedActor.id;
-  postData.slug = createUniqueSlug(postData.title);
-  postData.status = isAdmin
-    ? postData.status || "PENDING APPROVAL"
-    : "PENDING APPROVAL";
-  postData.featured = isAdmin ? postData.featured || false : false;
+  postData.slug = postData.slug || createUniqueSlug(postData.title);
+  postData.status = postData.status || "PENDING APPROVAL";
+  postData.featured = isAdmin ? postData.featured ?? false : false;
   postData.tags = postData.tags || [];
   postData.categories = postData.categories || [];
+  validateSchedule(postData.status, postData.scheduledAt);
   if (postData.status === "PUBLISHED" && !postData.publishedAt) {
     postData.publishedAt = new Date();
   }
+  if (postData.status !== "PUBLISHED") delete postData.publishedAt;
 
   try {
     return await Post.create(postData);
@@ -437,17 +532,30 @@ const updatePost = async (postId, updates, actor) => {
       code: "VALIDATION_ERROR",
     });
   }
-  if (postData.title && postData.title !== post.title) {
+  if (
+    postData.title &&
+    postData.title !== post.title &&
+    postData.slug === undefined
+  ) {
     postData.slug = createUniqueSlug(postData.title);
   }
-  if (postData.status === "PUBLISHED" && !postData.publishedAt && !post.publishedAt) {
+  const nextStatus = postData.status || post.status;
+  const nextScheduledAt = postData.scheduledAt ?? post.scheduledAt;
+  if (nextStatus === "SCHEDULED" || postData.scheduledAt !== undefined) {
+    validateSchedule(nextStatus, nextScheduledAt);
+  }
+  if (nextStatus === "PUBLISHED" && !postData.publishedAt && !post.publishedAt) {
     postData.publishedAt = new Date();
+  }
+  const update = { $set: postData };
+  if (nextStatus !== "SCHEDULED" && post.scheduledAt) {
+    update.$unset = { scheduledAt: 1 };
   }
 
   try {
     return await Post.findByIdAndUpdate(
       post._id,
-      { $set: postData },
+      update,
       { new: true, runValidators: true },
     );
   } catch (error) {
@@ -520,7 +628,7 @@ const setFeatured = async (postId, featured, actor) => {
   return post;
 };
 
-const setStatus = async (postId, status, actor) => {
+const setStatus = async (postId, status, scheduledAt, actor) => {
   getActor(actor, ["ADMIN"]);
   if (typeof status !== "string") {
     throw new ApiError(400, "Status is required.", {
@@ -528,20 +636,45 @@ const setStatus = async (postId, status, actor) => {
       errors: [{ field: "status", message: "Status is required." }],
     });
   }
-  const postData = validatePostInput({ status }, { partial: true, isAdmin: true });
+  const statusPayload = { status };
+  if (scheduledAt !== undefined) statusPayload.scheduledAt = scheduledAt;
+  const postData = validatePostInput(statusPayload, {
+    partial: true,
+    isAdmin: true,
+  });
   const id = validateId(postId);
   const existingPost = await Post.findById(id);
   if (!existingPost) throw new ApiError(404, "Post not found.");
+  const effectiveScheduledAt = postData.scheduledAt ?? existingPost.scheduledAt;
+  validateSchedule(postData.status, effectiveScheduledAt);
+  if (postData.status === "SCHEDULED") {
+    postData.scheduledAt = effectiveScheduledAt;
+  } else {
+    delete postData.scheduledAt;
+  }
   if (postData.status === "PUBLISHED" && !existingPost.publishedAt) {
     postData.publishedAt = new Date();
   }
+  const update = { $set: postData };
+  if (postData.status !== "SCHEDULED") update.$unset = { scheduledAt: 1 };
   const post = await Post.findByIdAndUpdate(
     id,
-    { $set: postData },
+    update,
     { new: true, runValidators: true },
   );
   if (!post) throw new ApiError(404, "Post not found.");
   return post;
+};
+
+const publishDuePosts = async (now = new Date()) => {
+  const result = await Post.updateMany(
+    { status: "SCHEDULED", scheduledAt: { $lte: now } },
+    {
+      $set: { status: "PUBLISHED", publishedAt: now },
+      $unset: { scheduledAt: 1 },
+    },
+  );
+  return result.modifiedCount;
 };
 
 module.exports = {
@@ -561,4 +694,5 @@ module.exports = {
   incrementViews,
   setFeatured,
   setStatus,
+  publishDuePosts,
 };

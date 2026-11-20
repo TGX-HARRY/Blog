@@ -28,6 +28,16 @@ const PostSchema = new mongoose.Schema({
         type: String, 
         trim: true
     },
+    seoTitle: {
+        type: String,
+        trim: true,
+        maxlength: 200
+    },
+    seoDescription: {
+        type: String,
+        trim: true,
+        maxlength: 320
+    },
     coverUrl: {
         type: String, 
         trim: true,
@@ -45,7 +55,7 @@ const PostSchema = new mongoose.Schema({
     }],
     status: {
         type: String,
-        enum: ["PUBLISHED", "PENDING APPROVAL", "REJECTED"],
+        enum: ["DRAFT", "PENDING APPROVAL", "SCHEDULED", "PUBLISHED", "REJECTED"],
         default: "PENDING APPROVAL",
         trim: true,
         index: true
@@ -71,6 +81,9 @@ const PostSchema = new mongoose.Schema({
         default: false
     },
     publishedAt : {
+        type: Date,
+    },
+    scheduledAt: {
         type: Date,
     }
 },
