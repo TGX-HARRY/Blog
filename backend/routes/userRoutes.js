@@ -4,6 +4,7 @@
 const express = require('express');
 const router = express.Router();
 const userController = require('../controllers/user.controller');
+const { authenticate } = require('../middleware/auth.middleware');
 
 // --- Standard CRUD ---
 
@@ -11,12 +12,8 @@ router.get('/', userController.listAll);
 router.get('/:id', userController.getById);
 router.put('/:id', userController.update);
 
-// -------------------------------------------------------------
-// Avatar endpoint – only updates the avatarUrl field
-// -------------------------------------------------------------
-router.put('/:id/avatar', userController.updateAvatar);
-
-// --- Admin-level actions ---
+router.put('/:id/avatar', authenticate, userController.updateAvatar);
+router.put('/avatar', authenticate, userController.updateAvatar);
 
 router.patch('/:id/role', userController.updateRole);
 router.patch('/:id/status', userController.updateStatus);
