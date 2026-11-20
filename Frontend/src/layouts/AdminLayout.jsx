@@ -1,7 +1,6 @@
 import React, { useState } from 'react';
 import { NavLink, Link, Outlet, useNavigate } from 'react-router-dom';
 import { useAuth } from '../contexts/AuthContext';
-import DemoRoleBanner from '../components/common/DemoRoleBanner';
 import {
   Shield,
   FileCheck2,
@@ -31,8 +30,6 @@ export default function AdminLayout() {
 
   return (
     <div className="min-h-screen flex flex-col bg-ink-50 dark:bg-ink-950 text-ink-900 dark:text-ink-100">
-      {/* <DemoRoleBanner /> */}
-
       {/* Top Admin Bar */}
       <header className="bg-white dark:bg-ink-900 border-b border-ink-200/80 dark:border-ink-800 h-16 flex items-center justify-between px-4 sm:px-6 z-30">
         <div className="flex items-center gap-3">

@@ -84,7 +84,7 @@ export function BlogProvider({ children }) {
 
   const toggleLike = async (postId) => {
     if (!user) {
-      toast.error('Please sign in or select a demo role to like articles');
+      toast.error('Please sign in to like articles');
       return;
     }
     const result = await postService.toggleLike(postId, user.id);
@@ -107,7 +107,7 @@ export function BlogProvider({ children }) {
 
   const toggleBookmark = async (postId) => {
     if (!user) {
-      toast.error('Please sign in or select a demo role to bookmark articles');
+      toast.error('Please sign in to bookmark articles');
       return;
     }
     const result = await postService.toggleBookmark(postId, user.id);
@@ -134,7 +134,7 @@ export function BlogProvider({ children }) {
 
   const addComment = async (postId, body, parentId = null) => {
     if (!user) {
-      toast.error('Please sign in or select a demo role to post comments');
+      toast.error('Please sign in to post comments');
       return null;
     }
     const newComment = await commentService.addComment({
