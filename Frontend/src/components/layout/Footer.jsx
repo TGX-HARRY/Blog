@@ -126,7 +126,7 @@ export default function Footer() {
             </p>
             <button
               onClick={() => {
-                if (window.confirm('Reset all demo data back to factory seeds?')) {
+                if (window.confirm('Reset all content back to factory state?')) {
                   resetAllData();
                 }
               }}

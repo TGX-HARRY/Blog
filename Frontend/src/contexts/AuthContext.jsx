@@ -64,7 +64,7 @@ export function AuthProvider({ children }) {
     const found = users.find((u) => u.email.toLowerCase() === email.toLowerCase().trim());
 
     if (!found) {
-      throw new Error('No account found with this email. You can register or use 1-click demo login below.');
+      throw new Error('No account found with this email. Please check your credentials or create a new account.');
     }
 
     if (found.status === 'inactive' || found.status === 'SUSPENDED' || found.status === 'BANNED') {
@@ -224,28 +224,6 @@ export function AuthProvider({ children }) {
     toast.success('Successfully logged out.');
   };
 
-  const switchDemoRole = async (targetRole) => {
-    const users = await getUsersList();
-    let demoUser;
-
-    if (targetRole === 'admin') {
-      demoUser = users.find((u) => u.role === 'admin') || users[0];
-    } else if (targetRole === 'author') {
-      demoUser = users.find((u) => u.role === 'author') || users[1];
-    } else {
-      demoUser = users.find((u) => u.role === 'reader') || users[4];
-    }
-
-    if (demoUser) {
-      setUser(demoUser);
-      storageService.set(storageService.KEYS.AUTH_USER, demoUser);
-      toast.success(`Switched role to: ${demoUser.role.toUpperCase()} (${demoUser.name})`, {
-        icon: '🎭',
-        duration: 3000,
-      });
-    }
-  };
-
   const updateProfile = async (updates) => {
     if (!user) return;
     try {
@@ -282,7 +260,6 @@ export function AuthProvider({ children }) {
     loginWithGoogleCredential,
     checkUserExists,
     logout,
-    switchDemoRole,
     updateProfile,
   };
 
