@@ -6,6 +6,5 @@ const router = express.Router();
 
 router.post("/register", authController.register);
 router.post("/login", authController.login);    
-router.patch("/changePassword", authenticate, authController.changePassword);
 
 module.exports = router;
