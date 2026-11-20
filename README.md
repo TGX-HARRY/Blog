@@ -208,6 +208,19 @@ The project has been architected to connect to an Express / Node.js or NestJS ba
 2. **Environment Configuration**: Set `VITE_API_URL=https://api.yourdomain.com/v1` in a `.env` file.
 3. **Service Layer Abstraction**: Swap the `storageService` calls inside `postService.js`, `userService.js`, and `commentService.js` with `apiClient.get()`, `apiClient.post()`, etc. The React UI components do not consume `localStorage` directly and will remain unchanged.
 
+### Backend API authentication
+
+The Express API accepts access tokens from the `accessToken` HttpOnly cookie or
+an `Authorization: Bearer <token>` header. Login issues a one-hour token.
+Configure `JWT_SECRET` in the backend environment with at least 32 bytes of
+random secret material; the API fails closed when it is missing or too short.
+Post creation and edits require an authenticated author or admin, while status
+and featured-post changes require an admin.
+
+The MongoDB-backed comment workflow, access rules, pagination, endpoint list, and
+frontend integration notes are documented in
+[backend/COMMENT_WORKFLOW.md](./backend/COMMENT_WORKFLOW.md).
+
 ---
 
 ## 6. License
