@@ -8,7 +8,13 @@ const UserSchema = new mongoose.Schema({
         required: true, 
         trim: true,
         minlength: 3,
-        maxlength:30
+        maxlength:30,
+        lowercase: true,
+    },
+    displayName: {
+        type: String,
+        trim: true,
+        maxlength: 80
     },
     email: {
         type: String,
@@ -27,10 +33,26 @@ const UserSchema = new mongoose.Schema({
         type: Date,
         select: false
     },
+    emailVerificationTokenHash: {
+        type: String,
+        select: false
+    },
+    emailVerificationExpiresAt: {
+        type: Date,
+        select: false
+    },
+    passwordResetTokenHash: {
+        type: String,
+        select: false
+    },
+    passwordResetExpiresAt: {
+        type: Date,
+        select: false
+    },
     role: {
         type: String,
         enum: ["ADMIN", "AUTHOR", "READER"],
-        default: "AUTHOR",
+        default: "READER",
         uppercase: true,
         required: true,
         trim: true
@@ -43,11 +65,13 @@ const UserSchema = new mongoose.Schema({
     },
     contact: {
         type: String, 
-        trim: true
+        trim: true,
+        maxlength: 20,
     },
     bio: {
         type: String,
-        trim: true
+        trim: true,
+        maxlength: 500,
     },
     avatarUrl: {
         type: String,
@@ -75,6 +99,14 @@ const UserSchema = new mongoose.Schema({
     timestamps: true
 });
 
+UserSchema.index(
+  { emailVerificationTokenHash: 1 },
+  { sparse: true },
+);
+UserSchema.index(
+  { passwordResetTokenHash: 1 },
+  { sparse: true },
+);
 UserSchema.index(
   { createdAt: 1 },
   {
