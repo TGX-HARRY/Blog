@@ -11,6 +11,7 @@ import ArticleCard from '../../components/blog/ArticleCard';
 import Badge from '../../components/common/Badge';
 import { formatDate } from '../../utils/date';
 import { calculateReadingTime } from '../../utils/readingTime';
+import { postService } from '../../services/postService';
 import {
   Heart,
   Bookmark,
@@ -42,19 +43,46 @@ export default function PostDetailPage() {
   const { user } = useAuth();
   const readingProgress = useReadingProgress();
   const [copiedLink, setCopiedLink] = useState(false);
+  const [remotePost, setRemotePost] = useState(null);
 
-  const post = posts.find((p) => p.slug === slug);
+  const post = posts.find((p) => p.slug === slug) || remotePost;
+  const postId = post?.id;
   const author = post ? getAuthor(post.authorId) : null;
   const readingTime = post ? calculateReadingTime(post.content) : null;
 
   useDocumentTitle(post ? post.title : 'Article Not Found', post?.excerpt);
 
   useEffect(() => {
-    if (post) {
-      incrementViews(post.id);
+    let active = true;
+    const cachedPost = posts.find((item) => item.slug === slug);
+    if (cachedPost) {
+      setRemotePost(null);
+      return () => {
+        active = false;
+      };
+    }
+
+    postService.getPostBySlug(slug)
+      .then((result) => {
+        if (active) setRemotePost(result);
+      })
+      .catch((error) => {
+        if (active) {
+          setRemotePost(null);
+          toast.error(error.response?.data?.message || 'Unable to load this article.');
+        }
+      });
+    return () => {
+      active = false;
+    };
+  }, [slug, posts]);
+
+  useEffect(() => {
+    if (postId) {
+      incrementViews(postId);
       window.scrollTo(0, 0);
     }
-  }, [slug]);
+  }, [slug, postId, incrementViews]);
 
   if (!post) {
     return (

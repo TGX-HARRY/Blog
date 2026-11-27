@@ -6,6 +6,7 @@ import { useDocumentTitle } from '../../hooks/useDocumentTitle';
 import { slugify } from '../../utils/slugify';
 import { calculateReadingTime } from '../../utils/readingTime';
 import { validatePost } from '../../utils/validation';
+import { uploadService } from '../../services/uploadService';
 import MarkdownRenderer from '../../components/blog/MarkdownRenderer';
 import {
   Bold,
@@ -40,6 +41,7 @@ const PRESET_COVERS = [
 export default function PostEditorPage() {
   const { id } = useParams();
   const navigate = useNavigate();
+  const { user } = useAuth();
   const { posts, categories, createPost, updatePost } = useBlog();
 
   const isEditing = Boolean(id);
@@ -57,7 +59,6 @@ export default function PostEditorPage() {
   const [coverUrl, setCoverUrl] = useState(PRESET_COVERS[0]);
   const [seoTitle, setSeoTitle] = useState('');
   const [seoDescription, setSeoDescription] = useState('');
-  const [status, setStatus] = useState('draft'); // 'draft' | 'published' | 'scheduled'
   const [scheduledAt, setScheduledAt] = useState('');
   const [featured, setFeatured] = useState(false);
 
@@ -85,7 +86,6 @@ export default function PostEditorPage() {
         setCoverUrl(existing.coverUrl || PRESET_COVERS[0]);
         setSeoTitle(existing.seoTitle || '');
         setSeoDescription(existing.seoDescription || '');
-        setStatus(existing.status || 'draft');
         setScheduledAt(existing.scheduledAt || '');
         setFeatured(Boolean(existing.featured));
       }
@@ -119,14 +119,20 @@ export default function PostEditorPage() {
     setIsSaved(false);
   };
 
-  // Local File Upload Simulation (object URL)
-  const handleFileUpload = (e) => {
+  const handleFileUpload = async (e) => {
     const file = e.target.files?.[0];
-    if (file) {
-      const simulatedUrl = URL.createObjectURL(file);
-      setCoverUrl(simulatedUrl);
+    e.target.value = '';
+    if (!file) return;
+    setIsSaving(true);
+    try {
+      const { url } = await uploadService.uploadImage(file);
+      setCoverUrl(url);
       setIsSaved(false);
-      toast.success('Cover image loaded from local disk (simulation)!');
+      toast.success('Cover image uploaded.');
+    } catch (error) {
+      toast.error(error.response?.data?.message || 'Cover image upload failed.');
+    } finally {
+      setIsSaving(false);
     }
   };
 
@@ -237,11 +243,11 @@ export default function PostEditorPage() {
       tags,
       coverUrl,
       status: targetStatus,
-      scheduledAt: targetStatus === 'scheduled' ? scheduledAt : null,
-      featured,
       seoTitle: seoTitle || title,
       seoDescription: seoDescription || excerpt,
     };
+    if (targetStatus === 'scheduled') postPayload.scheduledAt = scheduledAt;
+    if (user?.role === 'admin') postPayload.featured = featured;
 
     const validation = validatePost(postPayload);
     if (!validation.isValid) {
@@ -679,7 +685,6 @@ export default function PostEditorPage() {
                 value={scheduledAt}
                 onChange={(e) => {
                   setScheduledAt(e.target.value);
-                  if (e.target.value) setStatus('scheduled');
                   setIsSaved(false);
                 }}
                 className="flex-1 p-2 rounded-xl border border-[#272A35] bg-[#171B24] text-xs text-[#F5F5F7] focus:outline-none focus:border-[#A78BFA]"
@@ -687,7 +692,7 @@ export default function PostEditorPage() {
             </div>
           </div>
 
-          <div className="pt-2">
+          {user?.role === 'admin' && <div className="pt-2">
             <label className="flex items-center gap-2.5 text-xs font-semibold text-[#F5F5F7] cursor-pointer">
               <input
                 type="checkbox"
@@ -703,7 +708,7 @@ export default function PostEditorPage() {
                 Highlight as Featured Article
               </span>
             </label>
-          </div>
+          </div>}
 
           <div className="pt-3 border-t border-[#272A35] space-y-2">
             <label className="block text-[11px] font-mono uppercase tracking-wider text-[#71717A]">
