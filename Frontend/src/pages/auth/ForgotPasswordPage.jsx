@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import { useDocumentTitle } from '../../hooks/useDocumentTitle';
 import { isValidEmail } from '../../utils/validation';
 import { Mail, ArrowLeft, ArrowRight, CheckCircle2 } from 'lucide-react';
+import apiClient from '../../services/apiClient';
 import toast from 'react-hot-toast';
 
 export default function ForgotPasswordPage() {
@@ -11,7 +12,7 @@ export default function ForgotPasswordPage() {
   const [sent, setSent] = useState(false);
   const [loading, setLoading] = useState(false);
 
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault();
     if (!email || !isValidEmail(email)) {
       toast.error('Please provide a valid email address');
@@ -19,11 +20,15 @@ export default function ForgotPasswordPage() {
     }
 
     setLoading(true);
-    setTimeout(() => {
+    try {
+      await apiClient.post('/auth/forgot-password', { email: email.trim().toLowerCase() });
       setLoading(false);
       setSent(true);
-      toast.success('Simulated recovery instructions sent to your email!');
-    }, 600);
+      toast.success('If that account exists, recovery instructions have been sent.');
+    } catch (error) {
+      setLoading(false);
+      toast.error(error.response?.data?.message || 'Unable to request password recovery.');
+    }
   };
 
   return (

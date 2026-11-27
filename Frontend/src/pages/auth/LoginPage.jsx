@@ -2,7 +2,6 @@ import React, { useState } from 'react';
 import { Link, useNavigate, useLocation } from 'react-router-dom';
 import { useAuth } from '../../contexts/AuthContext';
 import { useDocumentTitle } from '../../hooks/useDocumentTitle';
-import { isValidEmail } from '../../utils/validation';
 import GoogleSignInButton from '../../components/auth/GoogleSignInButton';
 import {
   Mail,
@@ -30,8 +29,8 @@ export default function LoginPage() {
     e.preventDefault();
     setError('');
 
-    if (!email || !isValidEmail(email)) {
-      setError('Please provide a valid email address');
+    if (!email.trim()) {
+      setError('Please provide your email or username');
       return;
     }
 
@@ -131,18 +130,24 @@ export default function LoginPage() {
             </div>
           )}
 
+          {location.state?.registrationComplete && (
+            <div className="p-3 mb-4 rounded-xl bg-emerald-500/10 border border-emerald-500/20 text-emerald-300 text-xs font-medium">
+              Account created for {location.state.email}. Verify your email before signing in.
+            </div>
+          )}
+
           <form onSubmit={handleSubmit} className="space-y-4">
             <div>
               <label className="block text-xs font-semibold text-[#A1A1AA] mb-1.5">
-                Email Address
+                Email or Username
               </label>
               <div className="relative">
                 <Mail className="w-4 h-4 text-[#71717A] absolute left-3.5 top-1/2 -translate-y-1/2" />
                 <input
-                  type="email"
+                  type="text"
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
-                  placeholder="your.email@example.com"
+                  placeholder="your email or username"
                   className="w-full pl-10 pr-4 py-2.5 text-xs rounded-xl border border-[#272A35] bg-[#0D0F14] text-[#F5F5F7] placeholder-[#71717A] focus:outline-none focus:ring-2 focus:ring-[#A78BFA]"
                 />
               </div>
