@@ -24,7 +24,7 @@ export default function CommentManagerPage() {
   const { posts, comments, users, setCommentStatus, deleteComment } = useBlog();
 
   const [searchTerm, setSearchTerm] = useState('');
-  const [statusFilter, setStatusFilter] = useState('all'); // 'all' | 'approved' | 'pending' | 'hidden'
+  const [statusFilter, setStatusFilter] = useState('all'); // 'all' | 'visible' | 'hidden'
   const [deleteModalState, setDeleteModalState] = useState({ isOpen: false, commentId: null });
 
   // Find posts belonging to this author
@@ -99,8 +99,7 @@ export default function CommentManagerPage() {
         <div className="flex items-center gap-1 bg-white dark:bg-ink-900 p-1 rounded-xl border border-ink-200 dark:border-ink-800 text-xs font-semibold">
           {[
             { id: 'all', label: 'All' },
-            { id: 'approved', label: 'Approved' },
-            { id: 'pending', label: 'Pending' },
+            { id: 'visible', label: 'Visible' },
             { id: 'hidden', label: 'Hidden' },
           ].map((tab) => (
             <button
@@ -178,13 +177,13 @@ export default function CommentManagerPage() {
 
                 {/* Moderation Controls */}
                 <div className="flex items-center gap-2 shrink-0 self-end md:self-center border-t md:border-t-0 pt-2 md:pt-0 w-full md:w-auto justify-end">
-                  {comment.status !== 'approved' && (
+                  {comment.status === 'hidden' && (
                     <button
-                      onClick={() => handleStatusChange(comment.id, 'approved')}
+                      onClick={() => handleStatusChange(comment.id, 'visible')}
                       className="px-3 py-1.5 rounded-xl bg-emerald-50 text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-400 border border-emerald-200/60 text-xs font-semibold hover:bg-emerald-100 transition-colors flex items-center gap-1.5"
                     >
                       <CheckCircle className="w-3.5 h-3.5" />
-                      <span>Approve</span>
+                      <span>Restore</span>
                     </button>
                   )}
 

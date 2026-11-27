@@ -4,31 +4,45 @@
 import apiClient from './apiClient';
 
 export const commentService = {
-  async getAllComments() {
-    const { data } = await apiClient.get('/comments');
-    return data || [];
+  async getAllComments(params = {}) {
+    const { data } = await apiClient.get('/comments', { params });
+    return data;
   },
 
-  async getCommentsByPost(postId, includeAll = false) {
+  async getCommentsByPost(postId, includeHidden = false, params = {}) {
     const { data } = await apiClient.get(`/comments/post/${postId}`, {
-      params: { includeAll: includeAll ? 'true' : 'false' },
+      params: {
+        ...params,
+        includeHidden: includeHidden ? 'true' : 'false',
+      },
     });
-    return data || [];
-  },
-
-  async addComment({ postId, userId, parentId = null, body }) {
-    const { data } = await apiClient.post('/comments', { postId, userId, parentId, body });
     return data;
   },
 
-  async updateComment(id, newBody, currentUserId) {
-    const { data } = await apiClient.put(`/comments/${id}`, { body: newBody, userId: currentUserId });
+  async getAllCommentsByPost(postId, includeHidden = false) {
+    const firstPage = await this.getCommentsByPost(postId, includeHidden, { page: 1, limit: 50 });
+    const comments = firstPage.comments || [];
+    for (let page = 2; page <= firstPage.totalPages; page += 1) {
+      const nextPage = await this.getCommentsByPost(postId, includeHidden, { page, limit: 50 });
+      comments.push(
+        ...nextPage.comments
+      );
+    }
+    return comments;
+  },
+
+  async addComment({ postId, parentId = null, body }) {
+    const { data } = await apiClient.post('/comments', { postId, parentId, body });
     return data;
   },
 
-  async deleteComment(id, currentUserId, currentUserRole) {
-    // axios delete with request body requires `data` option
-    await apiClient.delete(`/comments/${id}`, { data: { userId: currentUserId, userRole: currentUserRole } });
+  async updateComment(id, newBody) {
+    const { data } = await apiClient.put(`/comments/${id}`, { body: newBody });
+    return data;
+  },
+
+  async deleteComment(id) {
+    await apiClient.delete(`/comments/${id}`);
     return true;
   },
 
