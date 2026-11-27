@@ -1,31 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { X, RefreshCw, Loader2, Upload } from 'lucide-react';
+import { uploadService } from '../../services/uploadService';
 import toast from 'react-hot-toast';
-
-// -------------------------------------------------------------
-// inside AvatarSelectionModal (keep the import block unchanged)
-// -------------------------------------------------------------
-const fetchAvatars = async () => {
-  if (!apiBase) {
-    toast.error('Avatar API URL not configured.');
-    return;
-  }
-
-  setLoading(true);
-  try {
-    // RoboHash needs a seed plus optional query params.
-    //  • size=300x300 gives a reasonably‑sized square avatar
-    //  • set=set1 picks the “set 1” style (you can change to set2 / set3)
-    const query = '?set=set1';
-    const newAvatars = Array.from({ length: 6 }, () => `${apiBase}${randomSeed()}${query}`);
-    setAvatars(newAvatars);
-  } catch (e) {
-    console.error(e);
-    toast.error('Failed to load avatars.');
-  } finally {
-    setLoading(false);
-  }
-};
 
 /**
  * AvatarSelectionModal – shows a grid of avatar images fetched from an Avatar API.
@@ -46,7 +22,7 @@ export default function AvatarSelectionModal({
   const [selected, setSelected] = useState(currentAvatar || '');
   const [loading, setLoading] = useState(false);
 
-  const apiBase = import.meta.env.VITE_AVATAR_API_URL;
+  const apiBase = import.meta.env.VITE_AVATAR_API_URL || 'https://robohash.org/';
 
   // Helper: generate a random seed string
   const randomSeed = () => Math.random().toString(36).substring(2, 10);
@@ -69,14 +45,26 @@ export default function AvatarSelectionModal({
     }
   };
 
-  const handleLocalFile = (e) => {
+  const handleLocalFile = async (e) => {
     const file = e.target.files?.[0];
-    if (file) {
-      const url = URL.createObjectURL(file);
-      // Add to the top of the avatar list so it appears in the grid
-      setAvatars((prev) => [url, ...prev]);
+    e.target.value = '';
+    if (!file) return;
+    if (!['image/jpeg', 'image/png', 'image/webp'].includes(file.type) || file.size > 5 * 1024 * 1024) {
+      toast.error('Choose a JPEG, PNG, or WebP image up to 5 MB.');
+      return;
+    }
+
+    setLoading(true);
+    try {
+      const { url } = await uploadService.uploadImage(file);
+      setAvatars((previous) => [url, ...previous]);
       setSelected(url);
       onSelect(url);
+      toast.success('Avatar uploaded.');
+    } catch (error) {
+      toast.error(error.response?.data?.message || 'Avatar upload failed.');
+    } finally {
+      setLoading(false);
     }
   };
 
@@ -157,4 +145,3 @@ export default function AvatarSelectionModal({
     </div>
   );
 }
-

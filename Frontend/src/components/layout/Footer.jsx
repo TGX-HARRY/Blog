@@ -1,10 +1,10 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
 import { useBlog } from '../../contexts/BlogContext';
-import { Github, Twitter, Linkedin, Rss, Sparkles } from 'lucide-react';
+import { Github, Twitter, Linkedin, Rss } from 'lucide-react';
 
 export default function Footer() {
-  const { categories, resetAllData } = useBlog();
+  const { categories } = useBlog();
 
   return (
     <footer className="bg-[#08090C] text-[#A1A1AA] border-t border-[#272A35] pt-16 pb-12 mt-24 relative overflow-hidden">
@@ -122,19 +122,8 @@ export default function Footer() {
               Architecture
             </h4>
             <p className="text-xs text-[#71717A] leading-relaxed mb-3">
-              Crafted with React 18, Vite, Tailwind CSS, Recharts, and localStorage persistence.
+              Crafted with React 18, Vite, Tailwind CSS, Recharts, and the InkSpace API.
             </p>
-            <button
-              onClick={() => {
-                if (window.confirm('Reset all content back to factory state?')) {
-                  resetAllData();
-                }
-              }}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs rounded-xl bg-[#11141B] hover:bg-[#171B24] text-[#A1A1AA] hover:text-[#FB7185] border border-[#272A35] transition-colors"
-            >
-              <Sparkles className="w-3.5 h-3.5 text-[#A78BFA]" />
-              <span>Reset Factory Seeds</span>
-            </button>
           </div>
         </div>
 
