@@ -27,7 +27,7 @@ export default function MyPostsPage() {
   const { posts, deletePost, updatePost } = useBlog();
 
   const [searchTerm, setSearchTerm] = useState('');
-  const [statusFilter, setStatusFilter] = useState('all'); // 'all' | 'published' | 'draft' | 'scheduled'
+  const [statusFilter, setStatusFilter] = useState('all'); // 'all' | 'published' | 'draft' | 'scheduled' | 'pending approval'
   const [currentPage, setCurrentPage] = useState(1);
   const [deleteModalState, setDeleteModalState] = useState({ isOpen: false, postId: null, postTitle: '' });
   const itemsPerPage = 8;
@@ -56,12 +56,16 @@ export default function MyPostsPage() {
   }, [filteredPosts, currentPage, itemsPerPage]);
 
   const handleTogglePublish = (post) => {
-    const newStatus = post.status === 'published' ? 'draft' : 'published';
-    updatePost(post.id, {
-      status: newStatus,
-      publishedAt: newStatus === 'published' ? new Date().toISOString() : null,
-    });
-    toast.success(`Article set to ${newStatus}`);
+    const newStatus =
+      post.status === 'published' || post.status === 'pending approval'
+        ? 'draft'
+        : 'pending approval';
+    updatePost(post.id, { status: newStatus });
+    toast.success(
+      newStatus === 'pending approval'
+        ? 'Article submitted for administrator approval.'
+        : 'Article moved back to drafts.'
+    );
   };
 
   const handleConfirmDelete = () => {
@@ -118,6 +122,7 @@ export default function MyPostsPage() {
             { id: 'published', label: 'Published' },
             { id: 'draft', label: 'Drafts' },
             { id: 'scheduled', label: 'Scheduled' },
+            { id: 'pending approval', label: 'Pending approval' },
           ].map((tab) => (
             <button
               key={tab.id}
@@ -212,7 +217,7 @@ export default function MyPostsPage() {
                         <button
                           onClick={() => handleTogglePublish(post)}
                           className="p-1.5 rounded-lg text-[#A1A1AA] hover:text-[#F5F5F7] hover:bg-[#171B24] transition-colors"
-                          title={post.status === 'published' ? 'Unpublish to draft' : 'Publish story'}
+                          title={post.status === 'published' || post.status === 'pending approval' ? 'Move to draft' : 'Submit for approval'}
                         >
                           {post.status === 'published' ? (
                             <XCircle className="w-4 h-4 text-[#FBBF24]" />
