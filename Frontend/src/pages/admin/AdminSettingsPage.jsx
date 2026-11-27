@@ -1,11 +1,9 @@
 import React, { useState, useEffect } from 'react';
 import { useBlog } from '../../contexts/BlogContext';
 import { useDocumentTitle } from '../../hooks/useDocumentTitle';
-import ConfirmationModal from '../../components/common/ConfirmationModal';
 import {
   Sliders,
   Save,
-  RotateCcw,
   Download,
   CheckCircle2,
   AlertTriangle,
@@ -16,7 +14,7 @@ import toast from 'react-hot-toast';
 
 export default function AdminSettingsPage() {
   useDocumentTitle('Platform Configuration — Platform Administration');
-  const { siteSettings, updateSiteSettings, resetAllData, posts, users, comments } = useBlog();
+  const { siteSettings, updateSiteSettings, posts, users, comments } = useBlog();
 
   const [siteName, setSiteName] = useState(siteSettings.siteName || 'InkSpace');
   const [siteTagline, setSiteTagline] = useState(siteSettings.siteTagline || 'Modern Editorial & Developer Publication');
@@ -25,7 +23,6 @@ export default function AdminSettingsPage() {
   const [allowRegistrations, setAllowRegistrations] = useState(
     siteSettings.allowRegistrations !== undefined ? siteSettings.allowRegistrations : true
   );
-  const [resetModalOpen, setResetModalOpen] = useState(false);
 
   useEffect(() => {
     if (siteSettings) {
@@ -37,15 +34,19 @@ export default function AdminSettingsPage() {
     }
   }, [siteSettings]);
 
-  const handleSave = (e) => {
+  const handleSave = async (e) => {
     e.preventDefault();
-    updateSiteSettings({
-      siteName: siteName.trim(),
-      siteTagline: siteTagline.trim(),
-      siteDescription: siteDescription.trim(),
-      postsPerPage: Number(postsPerPage),
-      allowRegistrations,
-    });
+    try {
+      await updateSiteSettings({
+        siteName: siteName.trim(),
+        siteTagline: siteTagline.trim(),
+        siteDescription: siteDescription.trim(),
+        postsPerPage: Number(postsPerPage),
+        allowRegistrations,
+      });
+    } catch (error) {
+      toast.error(error.response?.data?.message || 'Unable to save site settings.');
+    }
   };
 
   const handleExportData = () => {
@@ -184,10 +185,10 @@ export default function AdminSettingsPage() {
         <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 p-4 rounded-2xl bg-ink-50 dark:bg-ink-800/60 border border-ink-100 dark:border-ink-700">
           <div>
             <h4 className="text-xs font-bold text-ink-900 dark:text-white">
-              Export Client Database (JSON)
+              Export API Snapshot (JSON)
             </h4>
             <p className="text-[11px] text-ink-500">
-              Download a complete snapshot of all posts, users, comments, and settings.
+              Download the posts, users, comments, and settings currently returned by the API.
             </p>
           </div>
           <button
@@ -200,36 +201,7 @@ export default function AdminSettingsPage() {
           </button>
         </div>
 
-        <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 p-4 rounded-2xl bg-rose-50/70 dark:bg-rose-950/30 border border-rose-200/80 dark:border-rose-900/60">
-          <div>
-            <h4 className="text-xs font-bold text-rose-800 dark:text-rose-300">
-              Factory Seed Reset
-            </h4>
-            <p className="text-[11px] text-rose-600 dark:text-rose-400">
-              Restores all articles, comments, and users back to initial seed data.
-            </p>
-          </div>
-          <button
-            type="button"
-            onClick={() => setResetModalOpen(true)}
-            className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-500 text-white font-semibold text-xs shadow-sm transition-all shrink-0"
-          >
-            <RotateCcw className="w-3.5 h-3.5" />
-            <span>Factory Reset</span>
-          </button>
-        </div>
       </div>
-
-      {/* Confirmation Modal */}
-      <ConfirmationModal
-        isOpen={resetModalOpen}
-        title="Reset All Platform Data"
-        message="This will reset articles, comments, and site settings back to default. This action cannot be undone."
-        confirmText="Confirm Factory Reset"
-        isDanger={true}
-        onConfirm={resetAllData}
-        onClose={() => setResetModalOpen(false)}
-      />
     </div>
   );
 }

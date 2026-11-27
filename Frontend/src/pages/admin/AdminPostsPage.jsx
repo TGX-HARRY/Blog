@@ -21,7 +21,15 @@ import toast from 'react-hot-toast';
 
 export default function AdminPostsPage() {
   useDocumentTitle('All Posts Directory — Platform Administration');
-  const { posts, users, categories, getAuthor, updatePost, deletePost } = useBlog();
+  const {
+    posts,
+    users,
+    categories,
+    getAuthor,
+    setPostFeatured,
+    setPostStatus,
+    deletePost,
+  } = useBlog();
 
   const [searchTerm, setSearchTerm] = useState('');
   const [selectedAuthor, setSelectedAuthor] = useState('');
@@ -62,16 +70,13 @@ export default function AdminPostsPage() {
 
   const handleToggleFeatured = (post) => {
     const newFeatured = !post.featured;
-    updatePost(post.id, { featured: newFeatured });
+    setPostFeatured(post.id, newFeatured);
     toast.success(newFeatured ? 'Article featured on homepage hero!' : 'Article unfeatured.');
   };
 
   const handleTogglePublish = (post) => {
     const newStatus = post.status === 'published' ? 'draft' : 'published';
-    updatePost(post.id, {
-      status: newStatus,
-      publishedAt: newStatus === 'published' ? new Date().toISOString() : null,
-    });
+    setPostStatus(post.id, newStatus);
     toast.success(`Post status set to ${newStatus}`);
   };
 
@@ -170,6 +175,8 @@ export default function AdminPostsPage() {
             <option value="published">Published</option>
             <option value="draft">Draft</option>
             <option value="scheduled">Scheduled</option>
+            <option value="pending approval">Pending approval</option>
+            <option value="rejected">Rejected</option>
           </select>
         </div>
       </div>

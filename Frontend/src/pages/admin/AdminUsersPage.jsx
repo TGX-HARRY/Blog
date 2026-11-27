@@ -64,16 +64,16 @@ export default function AdminUsersPage() {
   };
 
   const handleStatusToggle = (targetUser) => {
-    const nextStatus = targetUser.status === 'active' ? 'inactive' : 'active';
-    if (targetUser.id === currentAdmin?.id && nextStatus === 'inactive') {
-      toast.error('Safeguard: You cannot deactivate your own administrative account.');
+    const nextStatus = targetUser.status === 'active' ? 'suspended' : 'active';
+    if (targetUser.id === currentAdmin?.id && nextStatus !== 'active') {
+      toast.error('Safeguard: You cannot suspend your own administrative account.');
       return;
     }
 
     setConfirmModal({
       isOpen: true,
-      title: `${nextStatus === 'active' ? 'Reactivate' : 'Deactivate'} User Account`,
-      message: `Are you sure you want to ${nextStatus === 'active' ? 'reactivate' : 'deactivate'} ${targetUser.name}'s access?`,
+      title: `${nextStatus === 'active' ? 'Reactivate' : 'Suspend'} User Account`,
+      message: `Are you sure you want to ${nextStatus === 'active' ? 'reactivate' : 'suspend'} ${targetUser.name}'s access?`,
       action: () => updateUserStatus(targetUser.id, nextStatus),
     });
   };
@@ -183,13 +183,13 @@ export default function AdminUsersPage() {
                     <td className="py-3 px-4">
                       <button
                         onClick={() => handleStatusToggle(u)}
-                        disabled={isCurrentSelf}
+                        disabled={isCurrentSelf || u.role === 'admin'}
                         className={`text-[10px] font-bold px-2 py-0.5 rounded-full border transition-all ${
                           u.status === 'active'
                             ? 'bg-emerald-50 text-emerald-700 border-emerald-200 hover:bg-emerald-100'
                             : 'bg-zinc-100 text-zinc-600 border-zinc-300 hover:bg-zinc-200'
-                        } ${isCurrentSelf ? 'cursor-not-allowed opacity-80' : 'cursor-pointer'}`}
-                        title={isCurrentSelf ? 'Cannot deactivate self' : 'Click to toggle status'}
+                        } ${isCurrentSelf || u.role === 'admin' ? 'cursor-not-allowed opacity-80' : 'cursor-pointer'}`}
+                        title={isCurrentSelf ? 'Cannot suspend self' : u.role === 'admin' ? 'Administrator accounts cannot be changed here' : 'Click to toggle status'}
                       >
                         {u.status?.toUpperCase() || 'ACTIVE'}
                       </button>
@@ -209,14 +209,14 @@ export default function AdminUsersPage() {
                         <select
                           value={u.role}
                           onChange={(e) => handleRoleChange(u, e.target.value)}
-                          disabled={isCurrentSelf}
+                          disabled={isCurrentSelf || u.role === 'admin'}
                           className={`text-xs p-1 rounded-lg border border-ink-200 dark:border-ink-700 bg-white dark:bg-ink-900 text-ink-700 dark:text-ink-300 focus:outline-none ${
-                            isCurrentSelf ? 'opacity-60 cursor-not-allowed' : 'cursor-pointer'
+                            isCurrentSelf || u.role === 'admin' ? 'opacity-60 cursor-not-allowed' : 'cursor-pointer'
                           }`}
                         >
                           <option value="reader">Reader</option>
                           <option value="author">Author</option>
-                          <option value="admin">Admin</option>
+                          <option value="admin" disabled>Admin (fixed)</option>
                         </select>
 
                         {/* View modal details */}
