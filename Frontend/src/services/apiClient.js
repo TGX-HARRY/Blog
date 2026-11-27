@@ -20,9 +20,14 @@ const apiClient = axios.create({
   timeout: 10000,
 });
 
-// Response interceptor
+// The API wraps successful JSON responses in { success, data }.
 apiClient.interceptors.response.use(
-  (response) => response,
+  (response) => {
+    if (response.data?.success === true && Object.hasOwn(response.data, 'data')) {
+      response.data = response.data.data;
+    }
+    return response;
+  },
   (error) => {
     // Graceful error logging
     if (error.response?.status === 401) {

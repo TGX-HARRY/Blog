@@ -3,37 +3,58 @@
 
 import apiClient from './apiClient';
 
+const normalizePost = (post) => {
+  if (!post) return post;
+  const normalizeIds = (ids) =>
+    Array.isArray(ids) ? ids.map((id) => String(id?._id ?? id)) : [];
+
+  return {
+    ...post,
+    id: String(post.id ?? post._id),
+    authorId: String(post.authorId?._id ?? post.authorId ?? ''),
+    status: String(post.status || '').toLowerCase(),
+    likes: normalizeIds(post.likes),
+    bookmarks: normalizeIds(post.bookmarks),
+  };
+};
+
+const normalizePosts = (posts) =>
+  Array.isArray(posts) ? posts.map(normalizePost) : [];
+
 export const postService = {
   async getAllPosts(params = {}) {
     const { data } = await apiClient.get('/posts', { params });
-    // Backend returns { page, total, pageSize, posts }
-    return data.posts || [];
+    return { ...data, posts: normalizePosts(data?.posts) };
   },
 
   async getPublishedPosts() {
     const { data } = await apiClient.get('/posts/published');
-    // Backend returns an array directly
-    return data || [];
+    return normalizePosts(data);
   },
 
   async getPostBySlug(slug) {
     const { data } = await apiClient.get(`/posts/slug/${slug}`);
-    return data || null;
+    return normalizePost(data) || null;
   },
 
   async getPostById(id) {
     const { data } = await apiClient.get(`/posts/${id}`);
-    return data || null;
+    return normalizePost(data) || null;
   },
 
-  async createPost(data) {
-    const { data: res } = await apiClient.post('/posts', data);
-    return res;
+  async createPost(post) {
+    const payload = { ...post };
+    if (payload.status) payload.status = payload.status.toUpperCase();
+    delete payload.authorId;
+    const { data } = await apiClient.post('/posts', payload);
+    return normalizePost(data);
   },
 
   async updatePost(id, updates) {
-    const { data: res } = await apiClient.put(`/posts/${id}`, updates);
-    return res;
+    const payload = { ...updates };
+    if (payload.status) payload.status = payload.status.toUpperCase();
+    const { data } = await apiClient.put(`/posts/${id}`, payload);
+    return normalizePost(data);
   },
 
   async deletePost(id) {
@@ -41,13 +62,13 @@ export const postService = {
     return true;
   },
 
-  async toggleLike(postId, userId) {
-    const { data } = await apiClient.post(`/posts/${postId}/like`, { userId });
+  async toggleLike(postId) {
+    const { data } = await apiClient.post(`/posts/${postId}/like`);
     return data;
   },
 
-  async toggleBookmark(postId, userId) {
-    const { data } = await apiClient.post(`/posts/${postId}/bookmark`, { userId });
+  async toggleBookmark(postId) {
+    const { data } = await apiClient.post(`/posts/${postId}/bookmark`);
     return data;
   },
 
@@ -57,14 +78,14 @@ export const postService = {
 
   async getFeaturedPosts() {
     const { data } = await apiClient.get('/posts/featured');
-    return data || [];
+    return normalizePosts(data);
   },
 
   async getRelatedPosts(currentPostId, categories = [], tags = [], limit = 3) {
     const { data } = await apiClient.get(`/posts/${currentPostId}/related`, {
       params: { categories: categories.join(','), tags: tags.join(','), limit },
     });
-    return data || [];
+    return normalizePosts(data);
   },
 
   async getCategoriesWithCount() {
@@ -79,11 +100,13 @@ export const postService = {
 
   async setPostFeatured(id, featured) {
     const { data } = await apiClient.patch(`/posts/${id}/featured`, { featured });
-    return data;
+    return normalizePost(data);
   },
 
-  async setPostStatus(id, status) {
-    const { data } = await apiClient.patch(`/posts/${id}/status`, { status });
-    return data;
+  async setPostStatus(id, status, scheduledAt) {
+    const payload = { status: status.toUpperCase() };
+    if (scheduledAt !== undefined) payload.scheduledAt = scheduledAt;
+    const { data } = await apiClient.patch(`/posts/${id}/status`, payload);
+    return normalizePost(data);
   },
 };
