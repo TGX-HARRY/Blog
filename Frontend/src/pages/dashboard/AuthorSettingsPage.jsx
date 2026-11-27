@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import AvatarSelectionModal from '../../components/profile/AvatarSelectionModal';
+import { uploadService } from '../../services/uploadService';
 import { useAuth } from '../../contexts/AuthContext';
 import { useDocumentTitle } from '../../hooks/useDocumentTitle';
 import {
@@ -41,12 +42,19 @@ export default function AuthorSettingsPage() {
     }
   }, [user]);
 
-  const handleAvatarFile = (e) => {
+  const handleAvatarFile = async (e) => {
     const file = e.target.files?.[0];
-    if (file) {
-      const simulatedUrl = URL.createObjectURL(file);
-      setAvatarUrl(simulatedUrl);
-      toast.success('Avatar preview updated from local file!');
+    e.target.value = '';
+    if (!file) return;
+    setSaving(true);
+    try {
+      const { url } = await uploadService.uploadImage(file);
+      setAvatarUrl(url);
+      toast.success('Avatar uploaded. Save your profile to apply it.');
+    } catch (error) {
+      toast.error(error.response?.data?.message || 'Avatar upload failed.');
+    } finally {
+      setSaving(false);
     }
   };
 

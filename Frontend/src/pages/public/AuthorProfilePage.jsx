@@ -1,10 +1,12 @@
-import React from 'react';
+import React, { useEffect, useState } from 'react';
 import { useParams, Link } from 'react-router-dom';
 import { useBlog } from '../../contexts/BlogContext';
 import { useDocumentTitle } from '../../hooks/useDocumentTitle';
 import ArticleCard from '../../components/blog/ArticleCard';
 import Badge from '../../components/common/Badge';
 import { formatDate } from '../../utils/date';
+import { userService } from '../../services/userService';
+import toast from 'react-hot-toast';
 import {
   Twitter,
   Github,
@@ -18,9 +20,45 @@ import {
 export default function AuthorProfilePage() {
   const { id } = useParams();
   const { users, publishedPosts } = useBlog();
+  const [remoteAuthor, setRemoteAuthor] = useState(null);
+  const [loadingAuthor, setLoadingAuthor] = useState(true);
 
-  const author = users.find((u) => u.id === id);
+  const author = users.find((u) => u.id === id) || remoteAuthor;
+  useEffect(() => {
+    let active = true;
+    const cachedAuthor = users.find((user) => user.id === id);
+    if (cachedAuthor) {
+      setRemoteAuthor(cachedAuthor);
+      setLoadingAuthor(false);
+      return () => {
+        active = false;
+      };
+    }
+    setRemoteAuthor(null);
+    setLoadingAuthor(true);
+    userService.getUserById(id)
+      .then((profile) => {
+        if (active) setRemoteAuthor(profile);
+      })
+      .catch((error) => {
+        if (active) {
+          setRemoteAuthor(null);
+          toast.error(error.response?.data?.message || 'Unable to load this author profile.');
+        }
+      })
+      .finally(() => {
+        if (active) setLoadingAuthor(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, [id, users]);
+
   useDocumentTitle(author ? `${author.name} — Author Profile` : 'Author Profile');
+
+  if (loadingAuthor && !author) {
+    return <div className="py-24 text-center text-sm text-[#A1A1AA]">Loading author profile…</div>;
+  }
 
   if (!author) {
     return (
