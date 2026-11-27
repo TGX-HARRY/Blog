@@ -1,8 +1,10 @@
-import React from 'react';
+import React, { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useAuth } from '../../contexts/AuthContext';
 import { useBlog } from '../../contexts/BlogContext';
 import { useDocumentTitle } from '../../hooks/useDocumentTitle';
+import { adminService } from '../../services/adminService';
+import toast from 'react-hot-toast';
 import Badge from '../../components/common/Badge';
 import { formatDate, formatRelativeTime } from '../../utils/date';
 import {
@@ -32,14 +34,21 @@ export default function DashboardOverview() {
   useDocumentTitle('Author Studio Overview — InkSpace');
   const { user } = useAuth();
   const { posts, comments } = useBlog();
+  const [stats, setStats] = useState(null);
+
+  useEffect(() => {
+    adminService.getUserStats()
+      .then(setStats)
+      .catch((error) => toast.error(error.response?.data?.message || 'Unable to load author statistics.'));
+  }, []);
 
   // Filter posts belonging to this author
   const authorPosts = posts.filter((p) => p.authorId === user?.id);
   const publishedCount = authorPosts.filter((p) => p.status === 'published').length;
   const draftCount = authorPosts.filter((p) => p.status === 'draft').length;
   const scheduledCount = authorPosts.filter((p) => p.status === 'scheduled').length;
-  const totalViews = authorPosts.reduce((acc, p) => acc + (p.views || 0), 0);
-  const totalLikes = authorPosts.reduce((acc, p) => acc + (p.likes?.length || 0), 0);
+  const totalViews = stats?.totalViews ?? authorPosts.reduce((acc, p) => acc + (p.views || 0), 0);
+  const totalLikes = stats?.totalLikes ?? authorPosts.reduce((acc, p) => acc + (p.likes?.length || 0), 0);
 
   // Author comments
   const authorPostIds = authorPosts.map((p) => p.id);
@@ -47,16 +56,9 @@ export default function DashboardOverview() {
     .filter((c) => authorPostIds.includes(c.postId))
     .slice(0, 5);
 
-  // Mock analytics data for views over the past 7 days
-  const analyticsData = [
-    { day: 'Mon', views: Math.round(totalViews * 0.08) + 120, reads: 65 },
-    { day: 'Tue', views: Math.round(totalViews * 0.12) + 180, reads: 94 },
-    { day: 'Wed', views: Math.round(totalViews * 0.18) + 240, reads: 140 },
-    { day: 'Thu', views: Math.round(totalViews * 0.15) + 210, reads: 110 },
-    { day: 'Fri', views: Math.round(totalViews * 0.22) + 320, reads: 185 },
-    { day: 'Sat', views: Math.round(totalViews * 0.14) + 190, reads: 98 },
-    { day: 'Sun', views: Math.round(totalViews * 0.11) + 160, reads: 82 },
-  ];
+  const analyticsData = stats
+    ? [{ day: 'All time', views: stats.totalViews, reads: stats.totalComments }]
+    : [];
 
   return (
     <div className="space-y-8">
@@ -183,7 +185,7 @@ export default function DashboardOverview() {
                 Reader Engagement Dynamics
               </h3>
               <p className="text-xs text-[#71717A]">
-                Daily views and story read completions over the past 7 days
+                All-time views and comments from published articles
               </p>
             </div>
           </div>
@@ -194,7 +196,7 @@ export default function DashboardOverview() {
             </span>
             <span className="flex items-center gap-1.5 text-[#67E8F9]">
               <span className="w-2.5 h-2.5 rounded-full bg-[#67E8F9]" />
-              Reads
+              Comments
             </span>
           </div>
         </div>
@@ -237,7 +239,7 @@ export default function DashboardOverview() {
               <Area
                 type="monotone"
                 dataKey="reads"
-                name="Completions"
+                name="Comments"
                 stroke="#67E8F9"
                 strokeWidth={2}
                 fillOpacity={1}
