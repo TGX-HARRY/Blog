@@ -76,7 +76,9 @@ export default function RegisterPage() {
         confirmPassword,
         role,
       });
-      navigate(role === 'author' ? '/dashboard' : '/');
+      navigate('/login', {
+        state: { registrationComplete: true, email: email.trim().toLowerCase() },
+      });
     } catch (err) {
       setError(err.message || err.response?.data?.message || 'Registration failed');
     } finally {
