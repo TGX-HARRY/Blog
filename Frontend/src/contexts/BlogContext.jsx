@@ -4,6 +4,7 @@ import { storageService } from '../services/storageService';
 import { postService } from '../services/postService';
 import { userService } from '../services/userService';
 import { commentService } from '../services/commentService';
+import { adminService } from '../services/adminService';
 import { useAuth } from './AuthContext';
 import toast from 'react-hot-toast';
 
@@ -17,30 +18,78 @@ export function BlogProvider({ children }) {
   const [siteSettings, setSiteSettings] = useState({});
   const [loading, setLoading] = useState(true);
 
-  // Refresh all data from backend (or fallback to local storage)
+  // Load only data the current session is authorized to access.
   const refreshData = useCallback(async () => {
     storageService.init();
-    // Await async service calls
-    const fetchedPosts = await postService.getAllPosts();
-    setPosts(fetchedPosts);
-
-    // Users – try API first, fallback to local storage
+    if (user?.role !== 'admin') setUsers([]);
+    if (user?.role !== 'author' && user?.role !== 'admin') setComments([]);
     try {
-      const apiUsers = await userService.getAllUsers();
-      setUsers(apiUsers);
-    } catch (err) {
-      console.warn('Failed to fetch users from API, falling back to local storage:', err.message);
-      setUsers(storageService.get(storageService.KEYS.USERS) || []);
-    }
+      let fetchedPosts;
+      if (user?.role === 'admin' || user?.role === 'author') {
+        const firstPage = await postService.getAllPosts({ page: 1 });
+        fetchedPosts = firstPage.posts;
+        for (let page = 2; page <= firstPage.totalPages; page += 1) {
+          const nextPage = await postService.getAllPosts({ page });
+          fetchedPosts = fetchedPosts.concat(nextPage.posts);
+        }
+      } else {
+        fetchedPosts = await postService.getPublishedPosts();
+      }
+      setPosts(fetchedPosts);
 
-    const fetchedComments = await commentService.getAllComments();
-    setComments(fetchedComments);
-    setSiteSettings(storageService.get(storageService.KEYS.SITE_SETTINGS) || {});
-    setLoading(false);
-  }, []);
+      if (user?.role === 'admin') {
+        const [firstUsers, firstComments, settings] = await Promise.all([
+          userService.getAllUsers({ page: 1 }),
+          commentService.getAllComments({ page: 1 }),
+          adminService.getSettings(),
+        ]);
+        const allUsers = firstUsers.users;
+        for (let page = 2; page <= firstUsers.totalPages; page += 1) {
+          const nextPage = await userService.getAllUsers({ page });
+          allUsers.push(...nextPage.users);
+        }
+        const allComments = firstComments;
+        for (let page = 2; page <= firstComments.totalPages; page += 1) {
+          const nextPage = await commentService.getAllComments({ page });
+          allComments.comments.push(...nextPage.comments);
+        }
+        setUsers(allUsers);
+        setComments(allComments.comments);
+        setSiteSettings(settings);
+      } else {
+        const authorIds = [...new Set(fetchedPosts.map((post) => post.authorId).filter(Boolean))];
+        const profiles = await Promise.allSettled(
+          authorIds.map((authorId) => userService.getUserById(authorId))
+        );
+        setUsers(
+          profiles.flatMap((result) => {
+            if (result.status === 'fulfilled') return [result.value];
+            console.error('Unable to load a public author profile.', result.reason);
+            return [];
+          })
+        );
+
+        if (user?.role === 'author') {
+          const ownPostIds = fetchedPosts
+            .filter((post) => post.authorId === user.id)
+            .map((post) => post.id);
+          const postComments = await Promise.all(
+            ownPostIds.map((postId) => commentService.getAllCommentsByPost(postId, true))
+          );
+          setComments(postComments.flat());
+        }
+        setSiteSettings(storageService.get(storageService.KEYS.SITE_SETTINGS) || {});
+      }
+    } finally {
+      setLoading(false);
+    }
+  }, [user]);
 
   useEffect(() => {
-    refreshData();
+    refreshData().catch((error) => {
+      console.error('Unable to load blog data from the API.', error);
+      toast.error(error.response?.data?.message || 'Unable to load blog data.');
+    });
   }, [refreshData]);
 
   const getAuthor = useCallback(
@@ -57,13 +106,14 @@ export function BlogProvider({ children }) {
 
   const createPost = async (postData) => {
     if (!user) throw new Error('You must be logged in to create a post');
-    const newPost = await postService.createPost({
-      ...postData,
-      authorId: user.id,
-    });
+    const newPost = await postService.createPost(postData);
     await refreshData();
     toast.success(
-      newPost.status === 'published' ? 'Article published successfully!' : 'Article draft saved.'
+      newPost.status === 'published'
+        ? 'Article published successfully!'
+        : newPost.status === 'pending approval'
+          ? 'Article submitted for administrator approval.'
+          : 'Article draft saved.'
     );
     return newPost;
   };
@@ -72,6 +122,18 @@ export function BlogProvider({ children }) {
     const updated = await postService.updatePost(id, postData);
     await refreshData();
     toast.success('Post updated successfully');
+    return updated;
+  };
+
+  const setPostFeatured = async (id, featured) => {
+    const updated = await postService.setPostFeatured(id, featured);
+    await refreshData();
+    return updated;
+  };
+
+  const setPostStatus = async (id, status, scheduledAt) => {
+    const updated = await postService.setPostStatus(id, status, scheduledAt);
+    await refreshData();
     return updated;
   };
 
@@ -87,7 +149,7 @@ export function BlogProvider({ children }) {
       toast.error('Please sign in to like articles');
       return;
     }
-    const result = await postService.toggleLike(postId, user.id);
+    const result = await postService.toggleLike(postId);
     if (result) {
       setPosts((prev) =>
         prev.map((p) => {
@@ -110,7 +172,7 @@ export function BlogProvider({ children }) {
       toast.error('Please sign in to bookmark articles');
       return;
     }
-    const result = await postService.toggleBookmark(postId, user.id);
+    const result = await postService.toggleBookmark(postId);
     if (result) {
       setPosts((prev) =>
         prev.map((p) => {
@@ -128,9 +190,11 @@ export function BlogProvider({ children }) {
     }
   };
 
-  const incrementViews = (postId) => {
-    postService.incrementViewCount(postId);
-  };
+  const incrementViews = useCallback((postId) => {
+    postService.incrementViewCount(postId).catch((error) => {
+      console.error('Unable to increment article views.', error);
+    });
+  }, []);
 
   const addComment = async (postId, body, parentId = null) => {
     if (!user) {
@@ -139,20 +203,37 @@ export function BlogProvider({ children }) {
     }
     const newComment = await commentService.addComment({
       postId,
-      userId: user.id,
       parentId,
       body,
     });
-    await refreshData();
+    await refreshCommentsForPost(postId);
     toast.success('Comment posted!');
     return newComment;
   };
 
+  const refreshCommentsForPost = useCallback(async (
+    postId,
+    includeHidden = user?.role === 'author' || user?.role === 'admin'
+  ) => {
+    const fetchedComments = await commentService.getAllCommentsByPost(postId, includeHidden);
+    setComments((previous) => [
+      ...previous.filter((comment) => comment.postId !== postId),
+      ...fetchedComments,
+    ]);
+    return fetchedComments;
+  }, [user]);
+
   const updateComment = async (id, newBody) => {
     if (!user) return;
     try {
-      const updated = await commentService.updateComment(id, newBody, user.id);
-      await refreshData();
+      const currentComment = comments.find((comment) => comment.id === id);
+      const updated = await commentService.updateComment(id, newBody);
+      if (currentComment) {
+        await refreshCommentsForPost(
+          currentComment.postId,
+          user.role === 'author' || user.role === 'admin'
+        );
+      }
       toast.success('Comment updated');
       return updated;
     } catch (err) {
@@ -163,8 +244,14 @@ export function BlogProvider({ children }) {
   const deleteComment = async (id) => {
     if (!user) return;
     try {
-      await commentService.deleteComment(id, user.id, user.role);
-      await refreshData();
+      const currentComment = comments.find((comment) => comment.id === id);
+      await commentService.deleteComment(id);
+      if (currentComment) {
+        await refreshCommentsForPost(
+          currentComment.postId,
+          user.role === 'author' || user.role === 'admin'
+        );
+      }
       toast.success('Comment removed');
     } catch (err) {
       toast.error(err.message);
@@ -173,8 +260,9 @@ export function BlogProvider({ children }) {
 
   const setCommentStatus = async (id, status) => {
     try {
+      const currentComment = comments.find((comment) => comment.id === id);
       const updated = await commentService.setCommentStatus(id, status);
-      await refreshData();
+      if (currentComment) await refreshCommentsForPost(currentComment.postId, true);
       toast.success(`Comment status updated to ${status}`);
       return updated;
     } catch (err) {
@@ -185,7 +273,7 @@ export function BlogProvider({ children }) {
   const updateUserRole = async (targetUserId, newRole) => {
     if (!user) return;
     try {
-      const updated = await userService.updateUserRole(targetUserId, newRole, user.id);
+      const updated = await userService.updateUserRole(targetUserId, newRole);
       await refreshData();
       toast.success(`Updated role for ${updated.name} to ${newRole}`);
       return updated;
@@ -199,7 +287,7 @@ export function BlogProvider({ children }) {
   const updateUserStatus = async (targetUserId, newStatus) => {
     if (!user) return;
     try {
-      const updated = await userService.updateUserStatus(targetUserId, newStatus, user.id);
+      const updated = await userService.updateUserStatus(targetUserId, newStatus);
       await refreshData();
       toast.success(`User status changed to ${newStatus}`);
       return updated;
@@ -210,15 +298,10 @@ export function BlogProvider({ children }) {
     }
   };
 
-  const updateSiteSettings = (newSettings) => {
-    const updated = { ...siteSettings, ...newSettings };
-    storageService.set(storageService.KEYS.SITE_SETTINGS, updated);
+  const updateSiteSettings = async (newSettings) => {
+    const updated = await adminService.updateSettings(newSettings);
     setSiteSettings(updated);
     toast.success('Site settings saved');
-  };
-
-  const resetAllData = () => {
-    storageService.resetAll();
   };
 
   // Derived properties
@@ -244,9 +327,12 @@ export function BlogProvider({ children }) {
     siteSettings,
     loading,
     refreshData,
+    refreshCommentsForPost,
     getAuthor,
     createPost,
     updatePost,
+    setPostFeatured,
+    setPostStatus,
     deletePost,
     toggleLike,
     toggleBookmark,
@@ -258,7 +344,6 @@ export function BlogProvider({ children }) {
     updateUserRole,
     updateUserStatus,
     updateSiteSettings,
-    resetAllData,
   };
 
   return <BlogContext.Provider value={value}>{children}</BlogContext.Provider>;
