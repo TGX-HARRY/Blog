@@ -24,7 +24,7 @@ export default function AdminLayout() {
     { to: '/admin', label: 'Admin Overview', icon: Shield, end: true },
     { to: '/admin/posts', label: 'Manage All Posts', icon: FileCheck2, end: false },
     { to: '/admin/users', label: 'User Directory & Roles', icon: Users, end: false },
-    { to: '/admin/comments', label: 'Global Moderation Queue', icon: MessageCircle, end: false },
+    { to: '/admin/comments', label: 'Global Comment Moderation', icon: MessageCircle, end: false },
     { to: '/admin/settings', label: 'Platform Settings', icon: Sliders, end: false },
   ];
 

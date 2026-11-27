@@ -22,7 +22,7 @@ export default function AdminCommentsPage() {
   const { comments, posts, users, setCommentStatus, deleteComment } = useBlog();
 
   const [searchTerm, setSearchTerm] = useState('');
-  const [statusFilter, setStatusFilter] = useState('all'); // 'all' | 'pending' | 'approved' | 'hidden'
+  const [statusFilter, setStatusFilter] = useState('all'); // 'all' | 'visible' | 'hidden'
   const [deleteModalState, setDeleteModalState] = useState({ isOpen: false, commentId: null });
 
   const filteredComments = useMemo(() => {
@@ -54,7 +54,7 @@ export default function AdminCommentsPage() {
     }
   };
 
-  const pendingCount = comments.filter((c) => c.status === 'pending').length;
+  const hiddenCount = comments.filter((comment) => comment.status === 'hidden').length;
 
   return (
     <div className="space-y-6">
@@ -65,14 +65,14 @@ export default function AdminCommentsPage() {
             Global Comment Moderation
           </h1>
           <p className="text-xs text-ink-500 mt-1">
-            Supervise all reader discussions across all stories. Approving makes a comment publicly visible.
+            Supervise reader discussions across all stories. Hidden comments can be restored at any time.
           </p>
         </div>
 
         <div className="flex items-center gap-2 text-xs">
-          <span className="text-ink-400">Moderation Queue:</span>
+          <span className="text-ink-400">Hidden comments:</span>
           <span className="px-2.5 py-0.5 rounded-full bg-amber-100 text-amber-800 dark:bg-amber-950 dark:text-amber-300 font-mono font-bold">
-            {pendingCount} Pending
+            {hiddenCount}
           </span>
         </div>
       </div>
@@ -93,8 +93,7 @@ export default function AdminCommentsPage() {
         <div className="flex items-center gap-1 bg-white dark:bg-ink-900 p-1 rounded-xl border border-ink-200 dark:border-ink-800 text-xs font-semibold">
           {[
             { id: 'all', label: 'All' },
-            { id: 'pending', label: `Pending (${pendingCount})` },
-            { id: 'approved', label: 'Approved' },
+            { id: 'visible', label: 'Visible' },
             { id: 'hidden', label: 'Hidden' },
           ].map((tab) => (
             <button
@@ -176,13 +175,13 @@ export default function AdminCommentsPage() {
 
                 {/* Moderation Controls */}
                 <div className="flex items-center gap-2 shrink-0 self-end md:self-center border-t md:border-t-0 pt-2 md:pt-0 w-full md:w-auto justify-end">
-                  {comment.status !== 'approved' && (
+                  {comment.status === 'hidden' && (
                     <button
-                      onClick={() => handleStatusChange(comment.id, 'approved')}
+                      onClick={() => handleStatusChange(comment.id, 'visible')}
                       className="px-3 py-1.5 rounded-xl bg-emerald-50 text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-400 border border-emerald-200/60 text-xs font-semibold hover:bg-emerald-100 transition-colors flex items-center gap-1.5"
                     >
                       <CheckCircle className="w-3.5 h-3.5" />
-                      <span>Approve</span>
+                      <span>Restore</span>
                     </button>
                   )}
 

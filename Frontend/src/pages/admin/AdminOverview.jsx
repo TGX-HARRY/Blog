@@ -1,7 +1,9 @@
-import React from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useBlog } from '../../contexts/BlogContext';
 import { useDocumentTitle } from '../../hooks/useDocumentTitle';
+import { adminService } from '../../services/adminService';
+import toast from 'react-hot-toast';
 import Badge from '../../components/common/Badge';
 import { formatDate, formatRelativeTime } from '../../utils/date';
 import {
@@ -33,21 +35,40 @@ import {
 export default function AdminOverview() {
   useDocumentTitle('Platform Administration — InkSpace');
   const { posts, users, comments, getAuthor } = useBlog();
+  const [stats, setStats] = useState(null);
 
-  const publishedCount = posts.filter((p) => p.status === 'published').length;
-  const draftCount = posts.filter((p) => p.status === 'draft').length;
-  const pendingCommentsCount = comments.filter((c) => c.status === 'pending').length;
-  const totalViews = posts.reduce((acc, p) => acc + (p.views || 0), 0);
+  useEffect(() => {
+    adminService.getStats()
+      .then(setStats)
+      .catch((error) => toast.error(error.response?.data?.message || 'Unable to load platform statistics.'));
+  }, []);
 
-  // Analytics for publishing activity over the past 6 months
-  const publishingActivity = [
-    { month: 'May', articles: 4, signups: 18 },
-    { month: 'Jun', articles: 6, signups: 32 },
-    { month: 'Jul', articles: 8, signups: 45 },
-    { month: 'Aug', articles: 11, signups: 62 },
-    { month: 'Sep', articles: 14, signups: 78 },
-    { month: 'Oct', articles: 18, signups: 95 },
-  ];
+  const publishedCount = stats?.posts.published ?? posts.filter((post) => post.status === 'published').length;
+  const draftCount = stats?.posts.drafts ?? posts.filter((post) => post.status === 'draft').length;
+  const hiddenCommentsCount = stats?.comments.hidden ?? comments.filter((comment) => comment.status === 'hidden').length;
+  const totalViews = stats?.engagement.totalViews ?? posts.reduce((total, post) => total + (post.views || 0), 0);
+  const publishingActivity = useMemo(() => {
+    const months = Array.from({ length: 6 }, (_, index) => {
+      const date = new Date();
+      date.setDate(1);
+      date.setMonth(date.getMonth() - (5 - index));
+      return date;
+    });
+    const countByMonth = (records) => months.map((month) =>
+      records.filter((record) => {
+        const createdAt = new Date(record.createdAt);
+        return createdAt.getFullYear() === month.getFullYear() &&
+          createdAt.getMonth() === month.getMonth();
+      }).length
+    );
+    const articleCounts = countByMonth(posts);
+    const signupCounts = countByMonth(users);
+    return months.map((month, index) => ({
+      month: month.toLocaleString('en', { month: 'short' }),
+      articles: articleCounts[index],
+      signups: signupCounts[index],
+    }));
+  }, [posts, users]);
 
   return (
     <div className="space-y-8">
@@ -67,13 +88,13 @@ export default function AdminOverview() {
           </p>
         </div>
 
-        {pendingCommentsCount > 0 && (
+        {hiddenCommentsCount > 0 && (
           <Link
             to="/admin/comments"
             className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-amber-50 dark:bg-amber-950/60 text-amber-800 dark:text-amber-300 border border-amber-200 dark:border-amber-800 text-xs font-semibold animate-pulse"
           >
             <ShieldAlert className="w-4 h-4 text-amber-600" />
-            <span>{pendingCommentsCount} comments pending moderation</span>
+            <span>{hiddenCommentsCount} hidden comments</span>
           </Link>
         )}
       </div>
@@ -86,7 +107,7 @@ export default function AdminOverview() {
             <Users className="w-4 h-4 text-purple-600" />
           </div>
           <p className="text-2xl font-bold font-serif text-ink-900 dark:text-white">
-            {users.length}
+            {stats?.users.total ?? users.length}
           </p>
           <p className="text-[10px] text-ink-400 mt-0.5">Total registered</p>
         </div>
@@ -97,7 +118,7 @@ export default function AdminOverview() {
             <FileText className="w-4 h-4 text-brand-600" />
           </div>
           <p className="text-2xl font-bold font-serif text-ink-900 dark:text-white">
-            {posts.length}
+            {stats?.posts.total ?? posts.length}
           </p>
           <p className="text-[10px] text-ink-400 mt-0.5">All stories</p>
         </div>
@@ -126,13 +147,13 @@ export default function AdminOverview() {
 
         <div className="bg-white dark:bg-ink-900 p-4 rounded-2xl border border-ink-200/80 dark:border-ink-800 shadow-xs">
           <div className="flex items-center justify-between text-ink-400 mb-2">
-            <span className="text-[11px] font-semibold uppercase tracking-wider">Pending</span>
+            <span className="text-[11px] font-semibold uppercase tracking-wider">            Hidden</span>
             <MessageSquare className="w-4 h-4 text-rose-500" />
           </div>
           <p className="text-2xl font-bold font-serif text-ink-900 dark:text-white">
-            {pendingCommentsCount}
+            {hiddenCommentsCount}
           </p>
-          <p className="text-[10px] text-rose-500 mt-0.5">Needs review</p>
+          <p className="text-[10px] text-rose-500 mt-0.5">Hidden by moderators</p>
         </div>
 
         <div className="bg-white dark:bg-ink-900 p-4 rounded-2xl border border-ink-200/80 dark:border-ink-800 shadow-xs">
@@ -182,7 +203,7 @@ export default function AdminOverview() {
             <h3 className="text-sm font-bold font-serif-title text-ink-900 dark:text-white">
               Reader Growth & Registrations
             </h3>
-            <span className="text-[11px] text-ink-400 font-mono">New readers</span>
+            <span className="text-[11px] text-ink-400 font-mono">New accounts</span>
           </div>
           <div className="h-60 w-full">
             <ResponsiveContainer width="100%" height="100%">
