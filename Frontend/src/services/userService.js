@@ -1,5 +1,15 @@
 import apiClient from './apiClient';
 
+const normalizeUser = (user) => {
+  if (!user) return user;
+  return {
+    ...user,
+    id: String(user.id ?? user._id),
+    role: String(user.role || 'reader').toLowerCase(),
+    status: String(user.status || 'active').toLowerCase(),
+  };
+};
+
 /**
  * User service — communicates with the backend REST API.
  *
@@ -8,52 +18,45 @@ import apiClient from './apiClient';
  */
 export const userService = {
   /** GET /api/users */
-  async getAllUsers() {
-    const { data } = await apiClient.get('/users');
-    return data;
+  async getAllUsers(params = {}) {
+    const { data } = await apiClient.get('/users', { params });
+    return { ...data, users: (data?.users || []).map(normalizeUser) };
   },
 
   /** GET /api/users/:id */
   async getUserById(id) {
     const { data } = await apiClient.get(`/users/${id}`);
-    return data;
+    return normalizeUser(data);
   },
 
   /** PUT /api/users/:id */
-  async updateUser(id, updates) {
-    const { data } = await apiClient.put(`/users/${id}`, updates);
-    return data;
+  async updateUser(_id, updates) {
+    const { data } = await apiClient.put('/users/me', updates);
+    return normalizeUser(data);
   },
 
   /** PATCH /api/users/:id/role */
-  async updateUserRole(targetUserId, newRole, currentAdminId) {
+  async updateUserRole(targetUserId, newRole) {
     const { data } = await apiClient.patch(`/users/${targetUserId}/role`, {
-      role: newRole,
-      adminId: currentAdminId,
+      role: newRole.toUpperCase(),
     });
-    return data;
+    return normalizeUser(data);
   },
 
   /** PATCH /api/users/:id/status */
-  async updateUserStatus(targetUserId, newStatus, currentAdminId) {
+  async updateUserStatus(targetUserId, newStatus) {
     const { data } = await apiClient.patch(`/users/${targetUserId}/status`, {
-      status: newStatus,
-      adminId: currentAdminId,
+      status: newStatus.toUpperCase(),
     });
-    return data;
+    return normalizeUser(data);
   },
 
-  /** POST /api/users */
-  async createUser(userData) {
-    const { data } = await apiClient.post('/auth/register', userData);
-    return data;
-  },
 };
 
 // -------------------------------------------------------------
 // Avatar‑only update (uses the new backend route)
 // -------------------------------------------------------------
-export const updateAvatar = async (userId, avatarUrl) => {
-  const { data } = await apiClient.put(`/users/${userId}/avatar`, { avatarUrl });
-  return data;
+export const updateAvatar = async (_userId, avatarUrl) => {
+  const { data } = await apiClient.put('/users/me/avatar', { avatarUrl });
+  return normalizeUser(data);
 };
