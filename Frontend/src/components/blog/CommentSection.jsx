@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { useBlog } from '../../contexts/BlogContext';
 import { useAuth } from '../../contexts/AuthContext';
 import { formatRelativeTime } from '../../utils/date';
@@ -27,7 +27,7 @@ function CommentItem({ comment, postAuthorId, onReply, allComments }) {
   const canDelete = isOwner || isPostAuthor || isAdmin;
 
   const replies = allComments.filter(
-    (c) => c.parentId === comment.id && c.status === 'approved' && c.isApproved
+    (c) => c.parentId === comment.id && c.status !== 'hidden'
   );
 
   const handleSaveEdit = (e) => {
@@ -175,25 +175,33 @@ function CommentItem({ comment, postAuthorId, onReply, allComments }) {
 
 export default function CommentSection({ postId, postAuthorId }) {
   const { user } = useAuth();
-  const { comments, addComment } = useBlog();
+  const { comments, addComment, refreshCommentsForPost } = useBlog();
   const [commentText, setCommentText] = useState('');
   const [replyingTo, setReplyingTo] = useState(null);
 
-  const postComments = comments.filter(
-    (c) => c.postId === postId && c.status === 'approved' && c.isApproved
-  );
+  const postComments = comments.filter((comment) => comment.postId === postId && comment.status !== 'hidden');
   const rootComments = postComments.filter((c) => !c.parentId);
 
-  const handleSubmit = (e) => {
+  useEffect(() => {
+    refreshCommentsForPost(postId).catch((error) => {
+      toast.error(error.response?.data?.message || 'Unable to load comments.');
+    });
+  }, [postId, refreshCommentsForPost]);
+
+  const handleSubmit = async (e) => {
     e.preventDefault();
     if (!commentText.trim()) {
       toast.error('Please type a comment before posting');
       return;
     }
 
-    addComment(postId, commentText, replyingTo ? replyingTo.commentId : null);
-    setCommentText('');
-    setReplyingTo(null);
+    try {
+      await addComment(postId, commentText, replyingTo ? replyingTo.commentId : null);
+      setCommentText('');
+      setReplyingTo(null);
+    } catch (error) {
+      toast.error(error.response?.data?.message || 'Unable to post your comment.');
+    }
   };
 
   return (

@@ -12,9 +12,12 @@ export default function Badge({ variant = 'default', children, size = 'sm', clas
     published: 'bg-emerald-950/40 text-[#34D399] border border-emerald-800/40 shadow-xs',
     draft: 'bg-amber-950/40 text-[#FBBF24] border border-amber-800/40 shadow-xs',
     scheduled: 'bg-cyan-950/40 text-[#67E8F9] border border-cyan-800/40 shadow-xs',
+    'pending approval': 'bg-amber-950/40 text-[#FBBF24] border border-amber-800/40 shadow-xs',
+    rejected: 'bg-rose-950/40 text-[#FB7185] border border-rose-800/40 shadow-xs',
 
     // Comment statuses
     approved: 'bg-emerald-950/40 text-[#34D399] border border-emerald-800/40 shadow-xs',
+    visible: 'bg-emerald-950/40 text-[#34D399] border border-emerald-800/40 shadow-xs',
     pending: 'bg-amber-950/40 text-[#FBBF24] border border-amber-800/40 shadow-xs',
     hidden: 'bg-rose-950/40 text-[#FB7185] border border-rose-800/40 shadow-xs',
 
@@ -26,6 +29,8 @@ export default function Badge({ variant = 'default', children, size = 'sm', clas
     // User active/inactive
     active: 'bg-emerald-950/40 text-[#34D399] border border-emerald-800/40',
     inactive: 'bg-[#171B24] text-[#71717A] border border-[#272A35]',
+    suspended: 'bg-amber-950/40 text-[#FBBF24] border border-amber-800/40',
+    banned: 'bg-rose-950/40 text-[#FB7185] border border-rose-800/40',
 
     // Category / Tag / Accent
     category: 'bg-[#171B24] text-[#A78BFA] hover:text-white hover:border-[#A78BFA]/50 border border-[#272A35] font-semibold transition-all',

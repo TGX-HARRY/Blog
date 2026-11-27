@@ -1,11 +1,11 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../../contexts/AuthContext';
 import {
   GOOGLE_CLIENT_ID,
   isGoogleAuthEnabled,
-  decodeGoogleCredential,
 } from '../../utils/googleAuth';
+import apiClient from '../../services/apiClient';
 import {
   BookOpen,
   PenSquare,
@@ -44,13 +44,12 @@ function GoogleGIcon({ className = 'w-4 h-4' }) {
 }
 
 /**
- * Sign In / Sign Up with Google Component (Frontend-Only)
+ * Sign In / Sign Up with Google Component
  *
  * Designed with InkSpace's premium dark editorial theme:
  * - Ambient gradient rim on hover
  * - Smooth micro-animations
- * - Direct Google OAuth popup flow
- * - Automatic role onboarding modal for new users
+ * - Uses a backend-issued nonce and server-side Google credential verification
  */
 export default function GoogleSignInButton({
   text = 'signin_with', // 'signin_with' | 'signup_with' | 'continue_with'
@@ -58,9 +57,10 @@ export default function GoogleSignInButton({
   role = 'reader',
   className = '',
 }) {
-  const { loginWithGoogle, checkUserExists } = useAuth();
+  const { loginWithGoogleCredential } = useAuth();
   const navigate = useNavigate();
   const [loading, setLoading] = useState(false);
+  const nonceRef = useRef(null);
 
   // Post-OAuth role selection modal state
   const [showRoleModal, setShowRoleModal] = useState(false);
@@ -74,26 +74,14 @@ export default function GoogleSignInButton({
    * - If existing user -> logs in directly.
    * - If new user -> opens role selection modal.
    */
-  const handleGoogleProfileResolved = async (profile) => {
+  const handleCredential = async (credential, nonce) => {
     try {
       setLoading(true);
-      const existingUser = await checkUserExists(profile.email);
-
-      if (existingUser) {
-        // Returning user: authenticate immediately
-        const loggedIn = await loginWithGoogle(profile);
-        if (onSuccess) onSuccess(loggedIn.role);
-        else {
-          if (loggedIn.role === 'admin') navigate('/admin');
-          else if (loggedIn.role === 'author') navigate('/dashboard');
-          else navigate('/');
-        }
-      } else {
-        // First-time Google user: ask for role
-        setPendingGoogleUser(profile);
-        setSelectedRole(role || 'reader');
-        setShowRoleModal(true);
-      }
+      const loggedIn = await loginWithGoogleCredential(credential, role, nonce);
+      if (onSuccess) onSuccess(loggedIn.role);
+      else if (loggedIn.role === 'admin') navigate('/admin');
+      else if (loggedIn.role === 'author') navigate('/dashboard');
+      else navigate('/');
     } catch (err) {
       toast.error(err.message || 'Google authentication failed');
     } finally {
@@ -101,60 +89,84 @@ export default function GoogleSignInButton({
     }
   };
 
-  // Background initialization of Google Identity Services for One-Tap support if available
+  // Initialize Google Identity Services with a short-lived backend challenge.
   useEffect(() => {
     if (!googleAuthReady) return;
 
     let timer = null;
 
-    const tryInitGsi = () => {
+    let active = true;
+    const tryInitGsi = async () => {
       if (!window.google?.accounts?.id) return false;
 
       try {
+        const { data: challenge } = await apiClient.get('/auth/google/nonce');
+        if (!active) return true;
+        nonceRef.current = challenge.nonce;
         window.google.accounts.id.initialize({
           client_id: GOOGLE_CLIENT_ID,
+          nonce: challenge.nonce,
           callback: async (response) => {
             if (!response?.credential) return;
-            const payload = decodeGoogleCredential(response.credential);
-            if (!payload?.email) {
-              toast.error('Unable to parse Google authentication token.');
-              return;
-            }
-            await handleGoogleProfileResolved({
-              name: payload.name || payload.given_name || payload.email.split('@')[0],
-              email: payload.email,
-              avatarUrl: payload.picture,
-              googleId: payload.sub,
-            });
+            await handleCredential(response.credential, nonceRef.current);
           },
           auto_select: false,
           cancel_on_tap_outside: true,
         });
         return true;
-      } catch (e) {
+      } catch (error) {
+        toast.error(error.response?.data?.message || 'Google sign-in is unavailable.');
         return false;
       }
     };
 
-    if (!tryInitGsi()) {
+    const initialize = async () => {
+      if (await tryInitGsi()) return;
       let attempts = 0;
       timer = setInterval(() => {
         attempts++;
-        if (tryInitGsi() || attempts > 15) {
-          clearInterval(timer);
-        }
+        tryInitGsi().then((initialized) => {
+          if (initialized || attempts > 15) clearInterval(timer);
+        });
       }, 300);
-    }
+    };
+    initialize();
 
     return () => {
+      active = false;
       if (timer) clearInterval(timer);
     };
   }, [googleAuthReady, text, role]);
 
   // Click handler for custom Google button — triggers OAuth2 TokenClient popup
-  const handleGoogleClick = () => {
+  const handleGoogleClick = async () => {
     if (!googleAuthReady) {
       toast.error('Google Client ID is not configured. Please set VITE_GOOGLE_CLIENT_ID in .env');
+      return;
+    }
+
+    if (window.google?.accounts?.id?.prompt) {
+      setLoading(true);
+      try {
+        const { data: challenge } = await apiClient.get('/auth/google/nonce');
+        nonceRef.current = challenge.nonce;
+        window.google.accounts.id.initialize({
+          client_id: GOOGLE_CLIENT_ID,
+          nonce: challenge.nonce,
+          callback: async (response) => {
+            if (response?.credential) {
+              await handleCredential(response.credential, challenge.nonce);
+            }
+          },
+          auto_select: false,
+          cancel_on_tap_outside: true,
+        });
+        window.google.accounts.id.prompt();
+      } catch (error) {
+        toast.error(error.response?.data?.message || 'Google sign-in is unavailable.');
+      } finally {
+        setLoading(false);
+      }
       return;
     }
 
@@ -185,13 +197,8 @@ export default function GoogleSignInButton({
                 if (!res.ok) {
                   throw new Error('Failed to retrieve Google profile details.');
                 }
-                const profile = await res.json();
-                await handleGoogleProfileResolved({
-                  name: profile.name || profile.given_name || profile.email.split('@')[0],
-                  email: profile.email,
-                  avatarUrl: profile.picture,
-                  googleId: profile.sub,
-                });
+                await res.json();
+                throw new Error('Google sign-in requires an ID token, not an access token.');
               } catch (err) {
                 toast.error(err.message || 'Google sign-in failed');
               } finally {
@@ -222,10 +229,10 @@ export default function GoogleSignInButton({
 
     setLoading(true);
     try {
-      await loginWithGoogle({
-        ...pendingGoogleUser,
-        role: selectedRole,
-      });
+      await handleCredential(
+        pendingGoogleUser.credential,
+        pendingGoogleUser.nonce
+      );
 
       setShowRoleModal(false);
 
