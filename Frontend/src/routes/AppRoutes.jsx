@@ -19,6 +19,8 @@ import AuthorProfilePage from '../pages/public/AuthorProfilePage';
 import LoginPage from '../pages/auth/LoginPage';
 import RegisterPage from '../pages/auth/RegisterPage';
 import ForgotPasswordPage from '../pages/auth/ForgotPasswordPage';
+import VerifyEmailPage from '../pages/auth/VerifyEmailPage';
+import ResetPasswordPage from '../pages/auth/ResetPasswordPage';
 
 // Dashboard Pages
 import DashboardOverview from '../pages/dashboard/DashboardOverview';
@@ -51,6 +53,8 @@ export default function AppRoutes() {
         <Route path="/login" element={<LoginPage />} />
         <Route path="/register" element={<RegisterPage />} />
         <Route path="/forgot-password" element={<ForgotPasswordPage />} />
+        <Route path="/verify-email" element={<VerifyEmailPage />} />
+        <Route path="/reset-password" element={<ResetPasswordPage />} />
       </Route>
 
       {/* Author Dashboard Routes (Protected: Author or Admin) */}
