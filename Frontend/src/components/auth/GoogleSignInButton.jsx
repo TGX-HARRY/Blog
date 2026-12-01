@@ -17,9 +17,6 @@ import {
 } from 'lucide-react';
 import toast from 'react-hot-toast';
 
-/**
- * High-definition multi-color Google 'G' brand logo
- */
 function GoogleGIcon({ className = 'w-4 h-4' }) {
   return (
     <svg className={className} viewBox="0 0 24 24">
@@ -43,16 +40,8 @@ function GoogleGIcon({ className = 'w-4 h-4' }) {
   );
 }
 
-/**
- * Sign In / Sign Up with Google Component
- *
- * Designed with InkSpace's premium dark editorial theme:
- * - Ambient gradient rim on hover
- * - Smooth micro-animations
- * - Uses a backend-issued nonce and server-side Google credential verification
- */
 export default function GoogleSignInButton({
-  text = 'signin_with', // 'signin_with' | 'signup_with' | 'continue_with'
+  text = 'signin_with',
   onSuccess,
   role = 'reader',
   className = '',
@@ -60,20 +49,16 @@ export default function GoogleSignInButton({
   const { loginWithGoogleCredential } = useAuth();
   const navigate = useNavigate();
   const [loading, setLoading] = useState(false);
+
+  const googleBtnWrapperRef = useRef(null);
   const nonceRef = useRef(null);
 
-  // Post-OAuth role selection modal state
   const [showRoleModal, setShowRoleModal] = useState(false);
   const [selectedRole, setSelectedRole] = useState(role);
   const [pendingGoogleUser, setPendingGoogleUser] = useState(null);
 
   const googleAuthReady = isGoogleAuthEnabled();
 
-  /**
-   * Processes resolved Google profile details:
-   * - If existing user -> logs in directly.
-   * - If new user -> opens role selection modal.
-   */
   const handleCredential = async (credential, nonce) => {
     try {
       setLoading(true);
@@ -89,159 +74,73 @@ export default function GoogleSignInButton({
     }
   };
 
-  // Initialize Google Identity Services with a short-lived backend challenge.
   useEffect(() => {
     if (!googleAuthReady) return;
 
-    let timer = null;
+    let cancelled = false;
 
-    let active = true;
-    const tryInitGsi = async () => {
-      if (!window.google?.accounts?.id) return false;
+    const initGoogleButton = async () => {
+      if (!window.google?.accounts?.id || !googleBtnWrapperRef.current) return;
 
       try {
         const { data: challenge } = await apiClient.get('/auth/google/nonce');
-        if (!active) return true;
+        if (cancelled) return;
         nonceRef.current = challenge.nonce;
-        window.google.accounts.id.initialize({
-          client_id: GOOGLE_CLIENT_ID,
-          nonce: challenge.nonce,
-          callback: async (response) => {
-            if (!response?.credential) return;
-            await handleCredential(response.credential, nonceRef.current);
-          },
-          auto_select: false,
-          cancel_on_tap_outside: true,
-        });
-        return true;
-      } catch (error) {
-        toast.error(error.response?.data?.message || 'Google sign-in is unavailable.');
-        return false;
-      }
-    };
 
-    const initialize = async () => {
-      if (await tryInitGsi()) return;
-      let attempts = 0;
-      timer = setInterval(() => {
-        attempts++;
-        tryInitGsi().then((initialized) => {
-          if (initialized || attempts > 15) clearInterval(timer);
-        });
-      }, 300);
-    };
-    initialize();
-
-    return () => {
-      active = false;
-      if (timer) clearInterval(timer);
-    };
-  }, [googleAuthReady, text, role]);
-
-  // Click handler for custom Google button — triggers OAuth2 TokenClient popup
-  const handleGoogleClick = async () => {
-    if (!googleAuthReady) {
-      toast.error('Google Client ID is not configured. Please set VITE_GOOGLE_CLIENT_ID in .env');
-      return;
-    }
-
-    if (window.google?.accounts?.id?.prompt) {
-      setLoading(true);
-      try {
-        const { data: challenge } = await apiClient.get('/auth/google/nonce');
-        nonceRef.current = challenge.nonce;
         window.google.accounts.id.initialize({
           client_id: GOOGLE_CLIENT_ID,
           nonce: challenge.nonce,
           callback: async (response) => {
             if (response?.credential) {
-              await handleCredential(response.credential, challenge.nonce);
+              await handleCredential(response.credential, nonceRef.current);
             }
           },
           auto_select: false,
-          cancel_on_tap_outside: true,
         });
-        window.google.accounts.id.prompt();
+
+        // Render Google's real button inside the invisible overlay container
+        googleBtnWrapperRef.current.innerHTML = '';
+        window.google.accounts.id.renderButton(googleBtnWrapperRef.current, {
+          type: 'standard',
+          theme: 'outline',
+          size: 'large',
+          width: googleBtnWrapperRef.current.offsetWidth || 380,
+        });
       } catch (error) {
-        toast.error(error.response?.data?.message || 'Google sign-in is unavailable.');
-      } finally {
-        setLoading(false);
+        console.error('Failed to initialize Google Sign-In nonce:', error);
       }
-      return;
-    }
+    };
 
-    if (window.google?.accounts?.oauth2) {
-      try {
-        setLoading(true);
-        const tokenClient = window.google.accounts.oauth2.initTokenClient({
-          client_id: GOOGLE_CLIENT_ID,
-          scope: 'email profile openid',
-          callback: async (tokenResponse) => {
-            if (tokenResponse.error) {
-              setLoading(false);
-              if (tokenResponse.error === 'popup_closed_by_user') {
-                return;
-              }
-              toast.error(
-                `Google OAuth: ${tokenResponse.error}. Ensure http://localhost:5173 is in Authorized JavaScript Origins in Google Cloud Console.`,
-                { duration: 5000 }
-              );
-              return;
-            }
-
-            if (tokenResponse.access_token) {
-              try {
-                const res = await fetch('https://www.googleapis.com/oauth2/v3/userinfo', {
-                  headers: { Authorization: `Bearer ${tokenResponse.access_token}` },
-                });
-                if (!res.ok) {
-                  throw new Error('Failed to retrieve Google profile details.');
-                }
-                await res.json();
-                throw new Error('Google sign-in requires an ID token, not an access token.');
-              } catch (err) {
-                toast.error(err.message || 'Google sign-in failed');
-              } finally {
-                setLoading(false);
-              }
-            }
-          },
-        });
-
-        tokenClient.requestAccessToken({ prompt: 'select_account' });
-        return;
-      } catch (err) {
-        setLoading(false);
-        console.warn('OAuth2 Token Client request failed:', err);
-      }
-    } else if (window.google?.accounts?.id?.prompt) {
-      window.google.accounts.id.prompt();
+    // Wait briefly if the GIS script hasn't finished loading yet
+    if (window.google?.accounts?.id) {
+      initGoogleButton();
     } else {
-      toast.error('Google Sign-In is initializing. Please try again in a moment.');
+      const timer = setInterval(() => {
+        if (window.google?.accounts?.id) {
+          clearInterval(timer);
+          initGoogleButton();
+        }
+      }, 150);
+      return () => {
+        cancelled = true;
+        clearInterval(timer);
+      };
     }
-  };
 
-  /**
-   * Finalizes registration once the new user chooses Reader or Author
-   */
+    return () => {
+      cancelled = true;
+    };
+  }, [googleAuthReady]);
+
   const handleConfirmRole = async () => {
     if (!pendingGoogleUser) return;
-
     setLoading(true);
     try {
-      await handleCredential(
-        pendingGoogleUser.credential,
-        pendingGoogleUser.nonce
-      );
-
+      await handleCredential(pendingGoogleUser.credential, pendingGoogleUser.nonce);
       setShowRoleModal(false);
-
-      if (onSuccess) {
-        onSuccess(selectedRole);
-      } else {
-        if (selectedRole === 'author') navigate('/dashboard');
-        else navigate('/');
-      }
+      if (onSuccess) onSuccess(selectedRole);
+      else if (selectedRole === 'author') navigate('/dashboard');
+      else navigate('/');
     } catch (err) {
       toast.error(err.message || 'Failed to complete registration');
     } finally {
@@ -263,19 +162,13 @@ export default function GoogleSignInButton({
 
   return (
     <div className={`w-full ${className}`}>
-      {/* Premium Dark Editorial Google Button */}
-      <button
-        type="button"
-        onClick={handleGoogleClick}
-        disabled={loading}
-        className="relative w-full group overflow-hidden rounded-2xl p-[1px] transition-all duration-300 focus:outline-none focus:ring-2 focus:ring-[#8B5CF6]/50 active:scale-[0.985] text-left"
-      >
-        {/* Ambient Gradient Rim (Glows on Hover) */}
-        <div className="absolute inset-0 rounded-2xl bg-gradient-to-r from-[#272A35] via-[#3B3F50] to-[#272A35] group-hover:from-[#8B5CF6] group-hover:via-[#A78BFA] group-hover:to-[#67E8F9] transition-all duration-500 opacity-90 group-hover:opacity-100" />
+      {/* Relative wrapper holding both your custom UI and the invisible Google iframe */}
+      <div className="relative w-full group overflow-hidden rounded-2xl p-[1px] transition-all duration-300">
+        {/* Ambient Gradient Rim */}
+        <div className="absolute inset-0 rounded-2xl bg-gradient-to-r from-[#272A35] via-[#3B3F50] to-[#272A35] group-hover:from-[#8B5CF6] group-hover:via-[#A78BFA] group-hover:to-[#67E8F9] transition-all duration-500 opacity-90 group-hover:opacity-100 pointer-events-none" />
 
-        {/* Button Surface */}
-        <div className="relative flex items-center justify-between w-full px-4 sm:px-5 py-3 rounded-[15px] bg-[#0E1117] group-hover:bg-[#121622] transition-colors duration-300 shadow-dark-elevated">
-          {/* Left: Google Icon & Typography */}
+        {/* Custom Visual Surface (pointer-events-none so clicks pass through to Google's iframe) */}
+        <div className="relative flex items-center justify-between w-full px-4 sm:px-5 py-3 rounded-[15px] bg-[#0E1117] group-hover:bg-[#121622] transition-colors duration-300 shadow-dark-elevated pointer-events-none">
           <div className="flex items-center gap-3.5 min-w-0">
             <div className="w-9 h-9 rounded-xl bg-[#171B24] border border-[#272A35] group-hover:border-[#8B5CF6]/40 flex items-center justify-center p-2 transition-all duration-300 group-hover:shadow-[0_0_14px_rgba(139,92,246,0.25)] shrink-0">
               {loading ? (
@@ -295,22 +188,28 @@ export default function GoogleSignInButton({
             </div>
           </div>
 
-          {/* Right: Subtle Action Pill */}
           <div className="w-7 h-7 rounded-lg bg-[#171B24]/80 border border-[#272A35] group-hover:border-[#8B5CF6]/40 flex items-center justify-center text-[#71717A] group-hover:text-[#A78BFA] transition-all duration-300 group-hover:translate-x-0.5 shrink-0 ml-2">
             <ArrowRight className="w-3.5 h-3.5" />
           </div>
         </div>
-      </button>
 
-      {/* Post-Signup Role Selection Modal for First-Time Google Users */}
+        {/* Invisible Google Button Overlay (captures clicks directly) */}
+        {!loading && googleAuthReady && (
+          <div
+            ref={googleBtnWrapperRef}
+            className="absolute inset-0 z-10 opacity-[0.001] overflow-hidden flex items-center justify-center scale-y-150 cursor-pointer"
+          />
+        )}
+      </div>
+
+      {/* Keep your existing showRoleModal JSX below unchanged */}
       {showRoleModal && (
+        /* ... your existing modal code ... */
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-md animate-fade-in">
           <div className="bg-[#11141B] border border-[#272A35] rounded-3xl max-w-lg w-full p-6 sm:p-8 shadow-dark-elevated relative overflow-hidden">
-            {/* Ambient background glows */}
             <div className="absolute -top-20 -right-20 w-48 h-48 bg-[#8B5CF6]/15 rounded-full blur-3xl pointer-events-none" />
             <div className="absolute -bottom-20 -left-20 w-48 h-48 bg-[#67E8F9]/10 rounded-full blur-3xl pointer-events-none" />
 
-            {/* Modal Header */}
             <div className="flex items-start justify-between pb-5 border-b border-[#272A35]/80 relative z-10">
               <div className="flex items-center gap-3.5">
                 <img
@@ -348,21 +247,20 @@ export default function GoogleSignInButton({
               </button>
             </div>
 
-            {/* Modal Body: Role Selection */}
             <div className="py-6 space-y-3 relative z-10">
               <p className="text-xs text-[#A1A1AA] leading-relaxed">
                 Choose how you would like to participate in the InkSpace community. You can change this anytime later.
               </p>
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-2">
-                {/* Reader Card */}
                 <button
                   type="button"
                   onClick={() => setSelectedRole('reader')}
-                  className={`p-4 rounded-2xl border text-left transition-all relative flex flex-col justify-between ${selectedRole === 'reader'
-                    ? 'border-[#8B5CF6] bg-[#8B5CF6]/10 ring-1 ring-[#8B5CF6] shadow-glow-purple'
-                    : 'border-[#272A35] bg-[#0D0F14] hover:bg-[#171B24] text-[#A1A1AA]'
-                    }`}
+                  className={`p-4 rounded-2xl border text-left transition-all relative flex flex-col justify-between ${
+                    selectedRole === 'reader'
+                      ? 'border-[#8B5CF6] bg-[#8B5CF6]/10 ring-1 ring-[#8B5CF6] shadow-glow-purple'
+                      : 'border-[#272A35] bg-[#0D0F14] hover:bg-[#171B24] text-[#A1A1AA]'
+                  }`}
                 >
                   <div>
                     <div className="flex items-center justify-between mb-3">
@@ -373,9 +271,7 @@ export default function GoogleSignInButton({
                         <CheckCircle2 className="w-4 h-4 text-[#A78BFA]" />
                       )}
                     </div>
-                    <h4 className="text-sm font-bold text-[#F5F5F7]">
-                      Reader
-                    </h4>
+                    <h4 className="text-sm font-bold text-[#F5F5F7]">Reader</h4>
                     <p className="text-[11px] text-[#71717A] mt-1.5 leading-relaxed">
                       Explore curated developer stories, bookmark deep-dive architectural essays, and join discussions.
                     </p>
@@ -385,14 +281,14 @@ export default function GoogleSignInButton({
                   </span>
                 </button>
 
-                {/* Author Card */}
                 <button
                   type="button"
                   onClick={() => setSelectedRole('author')}
-                  className={`p-4 rounded-2xl border text-left transition-all relative flex flex-col justify-between ${selectedRole === 'author'
-                    ? 'border-[#67E8F9] bg-[#67E8F9]/10 ring-1 ring-[#67E8F9] shadow-glow-cyan'
-                    : 'border-[#272A35] bg-[#0D0F14] hover:bg-[#171B24] text-[#A1A1AA]'
-                    }`}
+                  className={`p-4 rounded-2xl border text-left transition-all relative flex flex-col justify-between ${
+                    selectedRole === 'author'
+                      ? 'border-[#67E8F9] bg-[#67E8F9]/10 ring-1 ring-[#67E8F9] shadow-glow-cyan'
+                      : 'border-[#272A35] bg-[#0D0F14] hover:bg-[#171B24] text-[#A1A1AA]'
+                  }`}
                 >
                   <div>
                     <div className="flex items-center justify-between mb-3">
@@ -403,9 +299,7 @@ export default function GoogleSignInButton({
                         <CheckCircle2 className="w-4 h-4 text-[#67E8F9]" />
                       )}
                     </div>
-                    <h4 className="text-sm font-bold text-[#F5F5F7]">
-                      Author
-                    </h4>
+                    <h4 className="text-sm font-bold text-[#F5F5F7]">Author</h4>
                     <p className="text-[11px] text-[#71717A] mt-1.5 leading-relaxed">
                       Write and publish technical articles, access the dark author studio, draft posts in Markdown, and manage stories.
                     </p>
@@ -417,7 +311,6 @@ export default function GoogleSignInButton({
               </div>
             </div>
 
-            {/* Modal Footer: Confirmation CTA */}
             <div className="pt-2 border-t border-[#272A35]/80 flex flex-col sm:flex-row items-center gap-3 relative z-10">
               <button
                 type="button"
@@ -428,8 +321,7 @@ export default function GoogleSignInButton({
                 <span>
                   {loading
                     ? 'Setting up profile...'
-                    : `Complete Sign-Up as ${selectedRole === 'author' ? 'Author' : 'Reader'
-                    }`}
+                    : `Complete Sign-Up as ${selectedRole === 'author' ? 'Author' : 'Reader'}`}
                 </span>
                 <ArrowRight className="w-3.5 h-3.5" />
               </button>
