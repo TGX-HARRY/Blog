@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import { useBlog } from '../../contexts/BlogContext';
 import { useDocumentTitle } from '../../hooks/useDocumentTitle';
 import Badge from '../../components/common/Badge';
+import UserAvatar from '../../components/common/UserAvatar';
 import ConfirmationModal from '../../components/common/ConfirmationModal';
 import Pagination from '../../components/common/Pagination';
 import EmptyState from '../../components/common/EmptyState';
@@ -230,7 +231,7 @@ export default function AdminPostsPage() {
 
                       <td className="py-3 px-4">
                         <div className="flex items-center gap-2">
-                          <img
+                          <UserAvatar
                             src={author.avatarUrl}
                             alt={author.name}
                             className="w-5 h-5 rounded-full object-cover"

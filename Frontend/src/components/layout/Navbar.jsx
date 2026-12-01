@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { Link, NavLink, useNavigate } from 'react-router-dom';
 import { useAuth } from '../../contexts/AuthContext';
 import { useBlog } from '../../contexts/BlogContext';
+import UserAvatar from '../common/UserAvatar';
 import {
   Compass,
   Search,
@@ -142,7 +143,7 @@ export default function Navbar({ onOpenSearch }) {
                 <span className="text-xs font-semibold text-[#F5F5F7] hidden sm:inline max-w-[110px] truncate">
                   {user.name}
                 </span>
-                <img
+                <UserAvatar
                   src={user.avatarUrl}
                   alt={user.name}
                   className="w-7 h-7 rounded-lg object-cover ring-1 ring-[#A78BFA]/50"

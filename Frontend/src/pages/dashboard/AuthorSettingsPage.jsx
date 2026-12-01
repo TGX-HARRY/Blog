@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import AvatarSelectionModal from '../../components/profile/AvatarSelectionModal';
+import UserAvatar from '../../components/common/UserAvatar';
 import { uploadService } from '../../services/uploadService';
 import { useAuth } from '../../contexts/AuthContext';
 import { useDocumentTitle } from '../../hooks/useDocumentTitle';
@@ -99,9 +100,10 @@ export default function AuthorSettingsPage() {
         {/* Avatar Section */}
         <div className="flex flex-col sm:flex-row items-center gap-6 pb-6 border-b border-ink-100 dark:border-ink-800">
           <div className="relative group">
-            <img
+            <UserAvatar
               src={avatarUrl}
-              alt="Avatar preview"
+              alt={`${name || 'User'} avatar preview`}
+              name={name}
               className="w-24 h-24 rounded-2xl object-cover ring-4 ring-brand-500/20"
             />
             <label className="absolute inset-0 bg-ink-950/40 rounded-2xl flex items-center justify-center text-white opacity-0 group-hover:opacity-100 transition-opacity cursor-pointer">

@@ -3,6 +3,7 @@ import { useAuth } from '../../contexts/AuthContext';
 import { useBlog } from '../../contexts/BlogContext';
 import { useDocumentTitle } from '../../hooks/useDocumentTitle';
 import Badge from '../../components/common/Badge';
+import UserAvatar from '../../components/common/UserAvatar';
 import ConfirmationModal from '../../components/common/ConfirmationModal';
 import { formatDate } from '../../utils/date';
 import {
@@ -155,7 +156,7 @@ export default function AdminUsersPage() {
                   <tr key={u.id} className="hover:bg-ink-50/50 dark:hover:bg-ink-800/30 transition-colors">
                     <td className="py-3 px-4">
                       <div className="flex items-center gap-3">
-                        <img
+                        <UserAvatar
                           src={u.avatarUrl}
                           alt={u.name}
                           className="w-8 h-8 rounded-full object-cover shrink-0 ring-1 ring-ink-200"
@@ -243,7 +244,7 @@ export default function AdminUsersPage() {
           <div className="bg-white dark:bg-ink-900 rounded-3xl max-w-md w-full p-6 shadow-2xl border border-ink-200 dark:border-ink-800">
             <div className="flex items-start justify-between">
               <div className="flex items-center gap-3">
-                <img
+                <UserAvatar
                   src={selectedUserModal.avatarUrl}
                   alt={selectedUserModal.name}
                   className="w-14 h-14 rounded-2xl object-cover ring-2 ring-purple-500/20"

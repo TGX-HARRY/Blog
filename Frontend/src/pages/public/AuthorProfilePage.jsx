@@ -4,6 +4,7 @@ import { useBlog } from '../../contexts/BlogContext';
 import { useDocumentTitle } from '../../hooks/useDocumentTitle';
 import ArticleCard from '../../components/blog/ArticleCard';
 import Badge from '../../components/common/Badge';
+import UserAvatar from '../../components/common/UserAvatar';
 import { formatDate } from '../../utils/date';
 import { userService } from '../../services/userService';
 import toast from 'react-hot-toast';
@@ -98,7 +99,7 @@ export default function AuthorProfilePage() {
         <div className="absolute top-0 right-0 w-96 h-96 bg-[#A78BFA]/5 blur-3xl pointer-events-none" />
 
         <div className="relative z-10 flex flex-col sm:flex-row items-start sm:items-center gap-8">
-          <img
+          <UserAvatar
             src={author.avatarUrl}
             alt={author.name}
             className="w-24 h-24 sm:w-28 sm:h-28 rounded-3xl object-cover ring-2 ring-[#272A35] shadow-dark-card shrink-0"

@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { NavLink, Link, Outlet, useNavigate } from 'react-router-dom';
 import { useAuth } from '../contexts/AuthContext';
+import UserAvatar from '../components/common/UserAvatar';
 import {
   LayoutDashboard,
   FileText,
@@ -70,7 +71,7 @@ export default function DashboardLayout() {
           </Link>
 
           <div className="flex items-center gap-2.5 pl-3 border-l border-[#272A35]">
-            <img
+            <UserAvatar
               src={user?.avatarUrl}
               alt={user?.name}
               className="w-8 h-8 rounded-full object-cover ring-2 ring-[#A78BFA]/40"

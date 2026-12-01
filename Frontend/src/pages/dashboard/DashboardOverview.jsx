@@ -6,6 +6,7 @@ import { useDocumentTitle } from '../../hooks/useDocumentTitle';
 import { adminService } from '../../services/adminService';
 import toast from 'react-hot-toast';
 import Badge from '../../components/common/Badge';
+import UserAvatar from '../../components/common/UserAvatar';
 import { formatDate, formatRelativeTime } from '../../utils/date';
 import {
   FileText,
@@ -67,7 +68,7 @@ export default function DashboardOverview() {
         <div className="absolute top-0 right-0 w-80 h-80 bg-[#8B5CF6]/10 rounded-full blur-3xl pointer-events-none" />
 
         <div className="flex items-center gap-5 relative z-10">
-          <img
+          <UserAvatar
             src={user?.avatarUrl}
             alt={user?.name}
             className="w-16 h-16 rounded-2xl object-cover ring-2 ring-[#A78BFA]/30 shadow-md"

@@ -5,6 +5,7 @@ import { useDocumentTitle } from '../../hooks/useDocumentTitle';
 import { adminService } from '../../services/adminService';
 import toast from 'react-hot-toast';
 import Badge from '../../components/common/Badge';
+import UserAvatar from '../../components/common/UserAvatar';
 import { formatDate, formatRelativeTime } from '../../utils/date';
 import {
   Users,
@@ -254,7 +255,7 @@ export default function AdminOverview() {
             {users.slice(0, 5).map((u) => (
               <div key={u.id} className="py-2.5 flex items-center justify-between gap-3">
                 <div className="flex items-center gap-2.5 min-w-0">
-                  <img
+                  <UserAvatar
                     src={u.avatarUrl}
                     alt={u.name}
                     className="w-8 h-8 rounded-full object-cover shrink-0"

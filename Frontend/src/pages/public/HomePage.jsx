@@ -6,6 +6,7 @@ import { useDocumentTitle } from '../../hooks/useDocumentTitle';
 import ArticleCard from '../../components/blog/ArticleCard';
 import NewsletterBox from '../../components/blog/NewsletterBox';
 import Badge from '../../components/common/Badge';
+import UserAvatar from '../../components/common/UserAvatar';
 import { formatDate } from '../../utils/date';
 import { calculateReadingTime } from '../../utils/readingTime';
 import {
@@ -172,7 +173,7 @@ export default function HomePage() {
                       to={`/author/${heroAuthor.id}`}
                       className="flex items-center gap-3 min-w-0"
                     >
-                      <img
+                      <UserAvatar
                         src={heroAuthor.avatarUrl}
                         alt={heroAuthor.name}
                         className="w-9 h-9 rounded-full object-cover ring-1 ring-[#272A35]"
@@ -230,7 +231,7 @@ export default function HomePage() {
                 </span>
                 <div className="flex-1 min-w-0">
                   <div className="flex items-center gap-2 mb-2">
-                    <img
+                    <UserAvatar
                       src={author.avatarUrl}
                       alt={author.name}
                       className="w-5 h-5 rounded-full object-cover ring-1 ring-[#272A35]"
@@ -342,7 +343,7 @@ export default function HomePage() {
                 className="p-5 rounded-2xl bg-[#0D0F14] border border-[#272A35] hover:border-[#A78BFA]/40 transition-all flex flex-col justify-between"
               >
                 <div>
-                  <img
+                  <UserAvatar
                     src={author.avatarUrl}
                     alt={author.name}
                     className="w-12 h-12 rounded-2xl object-cover ring-2 ring-[#272A35] mb-3"

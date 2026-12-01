@@ -4,6 +4,7 @@ import { useAuth } from '../../contexts/AuthContext';
 import { useBlog } from '../../contexts/BlogContext';
 import { useDocumentTitle } from '../../hooks/useDocumentTitle';
 import Badge from '../../components/common/Badge';
+import UserAvatar from '../../components/common/UserAvatar';
 import ConfirmationModal from '../../components/common/ConfirmationModal';
 import EmptyState from '../../components/common/EmptyState';
 import { formatRelativeTime } from '../../utils/date';
@@ -138,7 +139,7 @@ export default function CommentManagerPage() {
                 className="bg-white dark:bg-ink-900 rounded-2xl p-5 border border-ink-200/80 dark:border-ink-800 shadow-xs flex flex-col md:flex-row items-start md:items-center justify-between gap-4 transition-all"
               >
                 <div className="flex items-start gap-3.5 flex-1 min-w-0">
-                  <img
+                  <UserAvatar
                     src={commenter.avatarUrl}
                     alt={commenter.name}
                     className="w-9 h-9 rounded-full object-cover shrink-0 ring-1 ring-ink-200"

@@ -5,6 +5,7 @@ import { useAuth } from '../../contexts/AuthContext';
 import { formatDate } from '../../utils/date';
 import { calculateReadingTime } from '../../utils/readingTime';
 import Badge from '../common/Badge';
+import UserAvatar from '../common/UserAvatar';
 import { Heart, Bookmark, Clock, Eye, Sparkles, ArrowUpRight } from 'lucide-react';
 
 const FALLBACK_IMAGE = 'https://images.unsplash.com/photo-1558494949-ef010cbdcc31?auto=format&fit=crop&w=800&q=80';
@@ -134,7 +135,7 @@ export default function ArticleCard({ post, variant = 'standard' }) {
             to={`/author/${author.id}`}
             className="flex items-center gap-2.5 group/author min-w-0"
           >
-            <img
+            <UserAvatar
               src={author.avatarUrl}
               alt={author.name}
               className="w-8 h-8 rounded-full object-cover ring-1 ring-[#272A35] group-hover/author:ring-[#A78BFA] transition-all"

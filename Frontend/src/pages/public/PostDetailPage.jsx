@@ -9,6 +9,7 @@ import TableOfContents from '../../components/blog/TableOfContents';
 import CommentSection from '../../components/blog/CommentSection';
 import ArticleCard from '../../components/blog/ArticleCard';
 import Badge from '../../components/common/Badge';
+import UserAvatar from '../../components/common/UserAvatar';
 import { formatDate } from '../../utils/date';
 import { calculateReadingTime } from '../../utils/readingTime';
 import { postService } from '../../services/postService';
@@ -229,7 +230,7 @@ export default function PostDetailPage() {
             to={`/author/${author?.id}`}
             className="flex items-center gap-3.5 group/author"
           >
-            <img
+            <UserAvatar
               src={author?.avatarUrl}
               alt={author?.name}
               className="w-11 h-11 rounded-2xl object-cover ring-1 ring-[#272A35] group-hover/author:ring-[#A78BFA] transition-all"
@@ -357,7 +358,7 @@ export default function PostDetailPage() {
           {/* Author Biography Box */}
           {author && (
             <div className="mt-10 p-6 sm:p-8 rounded-3xl bg-[#11141B] border border-[#272A35] shadow-dark-card flex flex-col sm:flex-row items-start sm:items-center gap-6">
-              <img
+              <UserAvatar
                 src={author.avatarUrl}
                 alt={author.name}
                 className="w-16 h-16 rounded-2xl object-cover ring-2 ring-[#272A35] shrink-0"
