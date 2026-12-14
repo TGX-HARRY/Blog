@@ -3,6 +3,7 @@ import { useBlog } from '../../contexts/BlogContext';
 import { useAuth } from '../../contexts/AuthContext';
 import { formatRelativeTime } from '../../utils/date';
 import Badge from '../common/Badge';
+import UserAvatar from '../common/UserAvatar';
 import ConfirmationModal from '../common/ConfirmationModal';
 import { MessageSquare, Reply, Edit3, Trash2, Send, CornerDownRight } from 'lucide-react';
 import toast from 'react-hot-toast';
@@ -46,7 +47,7 @@ function CommentItem({ comment, postAuthorId, onReply, allComments }) {
         {/* Comment Header */}
         <div className="flex items-center justify-between gap-3 mb-2.5">
           <div className="flex items-center gap-2.5">
-            <img
+            <UserAvatar
               src={commenter.avatarUrl}
               alt={commenter.name}
               className="w-8 h-8 rounded-full object-cover ring-1 ring-[#272A35]"
@@ -239,7 +240,7 @@ export default function CommentSection({ postId, postAuthorId }) {
         )}
 
         <div className="flex items-start gap-3.5">
-          <img
+          <UserAvatar
             src={user?.avatarUrl || 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=200&q=80'}
             alt={user?.name || 'User'}
             className="w-9 h-9 rounded-full object-cover shrink-0 ring-1 ring-[#272A35]"
