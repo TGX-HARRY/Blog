@@ -222,7 +222,37 @@ logout, verification, and password recovery, and
 [`backend/COMMENT_WORKFLOW.md`](./backend/COMMENT_WORKFLOW.md) for the comment
 API and its frontend handoff.
 
+## 6. Deploy frontend and backend together on Vercel
+
+The repository root includes a Vercel Services configuration. It builds the
+Vite frontend and Express backend as separate services inside one Vercel
+project, then exposes them on the same domain:
+
+- `/api/*` routes to the Express backend.
+- Every other route routes to the Vite frontend.
+
+In the Vercel project, set these environment variables for the backend:
+
+| Variable | Value |
+| :--- | :--- |
+| `MONGODB_URI` | Your MongoDB connection string |
+| `JWT_SECRET` | A random secret of at least 32 bytes |
+| `CORS_ORIGIN` | The deployed HTTPS frontend origin, for example `https://my-blog.vercel.app` |
+| `FRONTEND_URL` | The same deployed HTTPS frontend origin |
+| `AUTH_COOKIE_SECURE` | `true` |
+| `AUTH_COOKIE_SAME_SITE` | `lax` |
+
+Configure the remaining backend variables from `backend/.env.example` as
+needed. Deploy from the repository root so `vercel.json` is detected:
+
+```bash
+npx vercel@latest deploy
+```
+
+The frontend's production build uses `/api`, so browser requests stay on the
+same Vercel domain. The backend's `CORS_ORIGIN` must exactly match that domain.
+
 ---
 
-## 6. License
+## 7. License
 MIT License. Created for technical writers, architects, and product craftspeople.

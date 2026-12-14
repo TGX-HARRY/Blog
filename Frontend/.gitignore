@@ -9,6 +9,7 @@ lerna-debug.log*
 
 .env
 *.env
+!.env.production
 !.env.example
 node_modules
 dist
