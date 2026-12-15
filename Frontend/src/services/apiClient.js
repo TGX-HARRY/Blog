@@ -19,7 +19,6 @@ const apiClient = axios.create({
   headers: {
     "Content-Type": "application/json",
   },
-  timeout: 10000,
 });
 
 // The API wraps successful JSON responses in { success, data }.

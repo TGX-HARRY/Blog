@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { useDocumentTitle } from '../../hooks/useDocumentTitle';
 import apiClient from '../../services/apiClient';
@@ -7,8 +7,12 @@ export default function VerifyEmailPage() {
   useDocumentTitle('Verify Email — InkSpace');
   const [searchParams] = useSearchParams();
   const [state, setState] = useState({ loading: true, message: '' });
+  const submittedRef = useRef(false);
 
   useEffect(() => {
+    if (submittedRef.current) return;
+    submittedRef.current = true;
+
     const token = searchParams.get('token');
     if (!token) {
       setState({ loading: false, message: 'The verification link is missing its token.' });
